@@ -1,0 +1,100 @@
+GOLD_STRONG = [
+    'gold', 'xau', 'xauusd', 'xau/usd', 'bullion', 'precious metal',
+    'gold price', 'gold futures', 'gold etf', 'spdr gold', 'gld',
+    'safe haven', 'safe-haven', 'safe haven demand', 'safe-haven flows',
+    'central bank gold', 'gold reserves', 'gold demand', 'physical gold',
+    'gold mining', 'gold miners', 'goldcorp', 'newmont mining',
+    'barrick gold', 'gold spot', 'gold comex', 'gold ounce',
+]
+
+NASDAQ_STRONG = [
+    'nasdaq', 'nasdaq 100', 'nasdaq100', 'us100', 'tech stocks',
+    'technology sector', 'magnificent seven', 'mag7', 'faang', 'big tech',
+    'semiconductor', 'chip stocks',
+    'nvidia', 'nvda', 'apple', 'aapl', 'microsoft', 'msft',
+    'google', 'googl', 'alphabet', 'amazon', 'amzn', 'meta', 'facebook',
+    'tesla', 'tsla', 'amd', 'intel', 'intc', 'qualcomm', 'qcom',
+    'broadcom', 'adobe', 'adbe', 'salesforce', 'crm', 'netflix', 'nflx',
+    'snowflake', 'palantir',
+    'tech earnings', 'big tech earnings', 'semiconductor stocks',
+]
+
+BOTH_MACRO = [
+    'federal reserve', 'fed rate', 'fed decision', 'fomc', 'fed',
+    'interest rate', 'rate hike', 'rate cut', 'rate decision',
+    'nonfarm payroll', 'nfp', 'non-farm', 'payroll',
+    'cpi', 'inflation', 'consumer price', 'consumer price index',
+    'ppi', 'producer price', 'producer price index',
+    'gdp', 'gross domestic product',
+    'unemployment', 'jobless claims', 'initial claims',
+    'pmi', 'ism manufacturing', 'ism services', 'ism pmi',
+    'tariff', 'trade war', 'trade deal', 'trade deficit',
+    'debt ceiling', 'us debt', 'treasury',
+    'dollar', 'dxy', 'us dollar index',
+    'geopolitical', 'war', 'conflict', 'sanctions',
+    'oil', 'crude', 'energy', 'opec',
+    'recession', 'economic growth', 'economic expansion',
+    'retail sales', 'consumer spending', 'consumer confidence',
+    'housing', 'housing starts', 'existing home sales',
+    'pce', 'personal consumption', 'core pce',
+    'yield', 'treasury yield', 'bond yield', '10-year', '2-year',
+    'yield curve', 'inverted yield',
+    'quantitative easing', 'qe', 'quantitative tightening', 'qt',
+    'taper', 'stimulus', 'fiscal policy',
+    'bank', 'banking', 'financial sector',
+]
+
+CONTEXTUAL_RULES = [
+    {'keywords': ['nfp', 'nonfarm payroll', 'non-farm payroll'], 'asset': 'both', 'weight': 0.9},
+    {'keywords': ['jobless claims', 'initial claims'], 'asset': 'both', 'weight': 0.6},
+    {'keywords': ['fed chair', 'fed chair powell', 'jerome powell'], 'asset': 'both', 'weight': 0.95},
+    {'keywords': ['nvidia earnings', 'nvidia revenue'], 'asset': 'nasdaq', 'weight': 0.9},
+    {'keywords': ['apple earnings', 'apple revenue'], 'asset': 'nasdaq', 'weight': 0.9},
+    {'keywords': ['gold miners', 'goldcorp', 'newmont', 'barrick'], 'asset': 'gold', 'weight': 0.8},
+    {'keywords': ['dollar strengthens', 'dollar weakness', 'dollar index'], 'asset': 'both', 'weight': 0.7},
+    {'keywords': ['india gold', 'china gold', 'russia gold'], 'asset': 'gold', 'weight': 0.85},
+    {'keywords': ['sec', 'antitrust', 'regulation tech'], 'asset': 'nasdaq', 'weight': 0.7},
+    {'keywords': ['treasury yield', 'bond yield', '10-year yield'], 'asset': 'both', 'weight': 0.65},
+    {'keywords': ['oil price', 'crude oil', 'opec'], 'asset': 'both', 'weight': 0.6},
+]
+
+CATEGORY_KEYWORDS = {
+    'FOMC':            ['fomc', 'federal open market'],
+    'Interest Rate':   ['interest rate', 'rate hike', 'rate cut', 'rate decision', 'fed rate'],
+    'Employment':      ['employment', 'payroll', 'nfp', 'nonfarm', 'job', 'unemployment', 'labor'],
+    'Inflation':       ['inflation', 'price index', 'cost of living'],
+    'CPI':             ['cpi', 'consumer price index', 'consumer price'],
+    'PPI':             ['ppi', 'producer price index', 'producer price'],
+    'GDP':             ['gdp', 'gross domestic product', 'economic growth'],
+    'PMI':             ['pmi', 'ism manufacturing', 'ism services', 'purchasing managers'],
+    'Fed Speak':       ['fed speak', 'fed chair', 'powell', 'federal reserve chair', 'fed official'],
+    'Tariffs':         ['tariff', 'trade war', 'trade deal', 'import tax'],
+    'Geopolitical':    ['geopolitical', 'war', 'conflict', 'sanctions', 'military', 'invasion'],
+    'Earnings':        ['earnings', 'revenue', 'profit', 'quarterly results', 'eps'],
+    'Yield':           ['yield', 'treasury', 'bond yield', 'yield curve'],
+    'Trade Balance':   ['trade balance', 'trade deficit', 'trade surplus', 'exports', 'imports'],
+    'Retail Sales':    ['retail sales', 'retail', 'consumer spending', 'personal spending'],
+    'Housing':         ['housing', 'housing starts', 'home sales', 'mortgage', 'real estate'],
+    'Consumer':        ['consumer confidence', 'consumer sentiment', 'consumer spending'],
+    'Monetary Policy': ['monetary policy', 'quantitative easing', 'qe', 'taper', 'stimulus'],
+    'Jobless Claims':  ['jobless claims', 'initial claims', 'unemployment claims'],
+    'Speech':          ['speech', 'remarks', 'address', 'press conference'],
+    'Trump':           ['trump', 'donald trump', 'president trump', 'former president', 'maga', 'trump administration', 'trump tariff', 'trump trade', 'trump meeting', 'trump statement', 'trump tweet', 'trump post', 'truth social', 'white house', 'executive order', 'trump policy', 'trump economic', 'trump tax', 'trump sanctions', 'trump deal', 'trump summit', 'trump press', 'netanyahu', 'zelensky', 'zelenskyy', 'ukraine', 'russia', 'china trade', 'trade war'],
+    'Market':          ['market', 'stock market', 'equity', 'wall street', 's&p', 'surge', 'plunge', 'rally', 'tumble', 'soar', 'record high', 'record low', 'all-time high', 'crash', 'sell-off', 'buy', 'bull', 'bear'],
+}
+
+IMPACT_KEYWORDS = {
+    'high': [
+        'fomc', 'interest rate', 'rate hike', 'rate cut', 'nfp', 'nonfarm payroll',
+        'cpi', 'cpi surprise', 'cpi rises', 'cpi falls', 'gdp', 'debt ceiling',
+        'war', 'sanctions', 'tariff announcement',
+        'fed chair', 'powell', 'crisis', 'emergency', 'collapse', 'crash', 'surge',
+        'all-time high', 'record high', 'record low', 'panic', 'default', 'recession',
+        'surge', 'plunge', 'soar', 'tumble', 'slump', 'rally',
+    ],
+    'medium': [
+        'pmi', 'ism', 'jobless claims', 'retail sales', 'housing starts',
+        'consumer confidence', 'trade balance', 'yield', 'earnings',
+        'speech', 'minutes', 'beige book',
+    ],
+}

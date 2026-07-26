@@ -1,0 +1,115 @@
+/* ================================================================
+   Dark Mode Overrides – News Candle Relation Frontend
+   ================================================================ */
+
+[data-theme="dark"] {
+    /* ---- Custom Properties ---- */
+    --dm-bg: #0d0a19;
+    --dm-surface: #1a1333;
+    --dm-surface-hi: #221a42;
+    --dm-border: #2e2555;
+    --dm-text: #e8e0f5;
+    --dm-text-2: #b0a3cc;
+    --dm-primary: #8b72e8;
+    --dm-success: #34d399;
+    --dm-danger: #f87171;
+}
+
+/* ---- Body ---- */
+
+[data-theme="dark"] body,
+[data-theme="dark"] .appTopBar,
+[data-theme="dark"] #controls {
+    background: var(--dm-surface);
+    border-color: var(--dm-border);
+    color: var(--dm-text);
+}
+
+[data-theme="dark"] body {
+    background: var(--dm-bg);
+}
+
+/* ---- Form Elements ---- */
+
+[data-theme="dark"] select,
+[data-theme="dark"] input[type="text"],
+[data-theme="dark"] input[type="date"],
+[data-theme="dark"] input[type="datetime-local"] {
+    background: var(--dm-input-bg, #15102a);
+    border-color: var(--dm-input-border, #2e2555);
+    color: var(--dm-text);
+}
+
+/* ---- Buttons ---- */
+
+[data-theme="dark"] button {
+    background: var(--dm-surface);
+    border-color: var(--dm-border);
+    color: var(--dm-text);
+}
+
+[data-theme="dark"] button:hover {
+    background: var(--dm-surface-hi);
+    border-color: var(--dm-primary);
+}
+
+[data-theme="dark"] .btn-primary {
+    background: var(--dm-primary);
+    border-color: var(--dm-primary);
+}
+
+/* ---- Focus Ring ---- */
+
+[data-theme="dark"] input:focus,
+[data-theme="dark"] select:focus,
+[data-theme="dark"] textarea:focus {
+    border-color: var(--dm-primary) !important;
+    box-shadow: 0 0 0 3px rgba(139, 114, 232, 0.2) !important;
+    outline: none !important;
+}
+
+/* ---- Chart Terminal ---- */
+
+[data-theme="dark"] .chart-toolbar {
+    background: var(--dm-surface);
+    border-color: var(--dm-border);
+}
+
+[data-theme="dark"] .chart-toolbar label {
+    color: var(--dm-text-2);
+}
+
+[data-theme="dark"] .chart-toolbar select,
+[data-theme="dark"] .chart-toolbar input {
+    background: #15102a;
+    border-color: var(--dm-border);
+    color: var(--dm-text);
+}
+
+[data-theme="dark"] .chart-toolbar .separator {
+    background: var(--dm-border);
+}
+
+[data-theme="dark"] .chart-ohlc-bar {
+    background: var(--dm-surface);
+    border-color: var(--dm-border);
+}
+
+[data-theme="dark"] .appNavBtn {
+    background: var(--dm-primary);
+}
+
+[data-theme="dark"] .appNavBtn:hover {
+    background: #7c66d6;
+}
+
+[data-theme="dark"] .appTimezoneControl select {
+    background: #15102a;
+    border-color: var(--dm-border);
+    color: var(--dm-text);
+}
+
+[data-theme="dark"] .nc-toast {
+    background: #e8e0f5;
+    color: #1a1333;
+}

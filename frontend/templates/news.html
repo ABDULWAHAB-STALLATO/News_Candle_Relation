@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Terminal</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="/static/dark_mode.css">
+    <link rel="stylesheet" href="/static/news_terminal/news_styles.css?v=2">
+    <link rel="stylesheet" href="/static/news_terminal/economic_cards.css?v=2">
+    <script>
+        (function(){try{var t=localStorage.getItem('kbt_theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
+    </script>
+</head>
+<body class="flex-column overflow-hidden">
+
+    <!-- Top Bar -->
+    <header id="appTopBar" class="appTopBar" aria-label="Application top bar">
+        <div class="appTopBrand">NC <span>News Terminal</span></div>
+        <label class="appTimezoneControl" title="Display timezone">
+            <span>Timezone</span>
+            <select id="timezone">
+                <option value="UTC" selected>UTC</option>
+                <option value="America/New_York">New York</option>
+                <option value="Europe/London">London</option>
+                <option value="Asia/Karachi">Asia/Karachi</option>
+                <option value="Asia/Tokyo">Tokyo</option>
+            </select>
+        </label>
+        <div class="appTopSpacer"></div>
+        <button id="appThemeToggle" class="dmToggle" type="button" aria-label="Toggle dark mode">
+            <span class="dmToggleIcon sun">&#9728;</span>
+            <span class="dmToggleIcon moon">&#9790;</span>
+            <span class="dmToggleKnob"></span>
+        </button>
+        <a href="/terminal" class="appNavBtn" title="Open Chart Terminal">Open Chart Terminal</a>
+    </header>
+
+    <!-- Main Toolbar -->
+    <div id="controls">
+        <div class="controlRow">
+            <label>Asset</label>
+            <select id="newsAssetFilter">
+                <option value="gold">Gold (XAU/USD)</option>
+                <option value="nasdaq">NASDAQ (US100)</option>
+                <option value="both" selected>Both</option>
+            </select>
+
+            <label>Currency</label>
+            <select id="newsCurrencyFilter">
+                <option value="all" selected>All Currencies</option>
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="GBP">GBP</option>
+                <option value="JPY">JPY</option>
+                <option value="AUD">AUD</option>
+                <option value="CAD">CAD</option>
+                <option value="CHF">CHF</option>
+                <option value="CNY">CNY</option>
+                <option value="NZD">NZD</option>
+            </select>
+
+            <label>Date</label>
+            <input type="date" id="newsDate">
+
+            <label>Impact</label>
+            <select id="newsImpactFilter">
+                <option value="all" selected>All</option>
+                <option value="high">High Only</option>
+                <option value="high,medium">High + Medium</option>
+            </select>
+
+            <label>Category</label>
+            <select id="newsCategoryFilter">
+                <option value="all" selected>All Events</option>
+                <option value="forex_factory">Forex Factory Calendar</option>
+                <option value="FOMC">FOMC</option>
+                <option value="CPI">CPI / Inflation</option>
+                <option value="Employment">Employment / NFP</option>
+                <option value="GDP">GDP</option>
+                <option value="PMI">PMI</option>
+                <option value="PPI">PPI</option>
+                <option value="Interest Rate">Interest Rate</option>
+                <option value="Consumer">Consumer</option>
+                <option value="Retail Sales">Retail Sales</option>
+                <option value="Housing">Housing</option>
+                <option value="Trade Balance">Trade Balance</option>
+                <option value="Yield">Yield</option>
+                <option value="Market">Market</option>
+                <option value="Trump">Trump</option>
+                <option value="Geopolitical">Geopolitical</option>
+                <option value="Earnings">Earnings</option>
+                <option value="Fed Speak">Fed Speak</option>
+                <option value="Monetary Policy">Monetary Policy</option>
+                <option value="Jobless Claims">Jobless Claims</option>
+                <option value="Speech">Speech</option>
+                <option value="Tariffs">Tariffs</option>
+                <option value="Other">Other</option>
+            </select>
+        </div>
+
+        <div class="controlRow">
+            <input type="text" id="newsSearch" placeholder="Search news..." style="flex:1; min-width:200px">
+            <button id="newsSearchBtn" class="btn-primary">Search</button>
+            <button id="newsClearSearchBtn" class="btn-secondary">Clear</button>
+
+            <button id="syncToggleBtn" class="btn-secondary sync-off" title="Toggle sync with Chart Terminal (press S)">
+                Sync: OFF
+            </button>
+
+            <button id="exportNewsBtn" class="btn-secondary">Export CSV</button>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="news-layout">
+        <!-- LEFT: Timeline / Calendar -->
+        <div class="news-timeline-panel" id="newsTimeline">
+            <div class="timeline-header">
+                <button id="timelinePrevMonth" class="btn-icon">&laquo;</button>
+                <span id="timelineMonthLabel">July 2026</span>
+                <button id="timelineNextMonth" class="btn-icon">&raquo;</button>
+            </div>
+            <div class="timeline-calendar" id="timelineCalendar"></div>
+            <div class="timeline-legend" id="timelineLegend">
+                <span class="legend-item"><span class="legend-dot legend-low"></span> Low</span>
+                <span class="legend-item"><span class="legend-dot legend-medium"></span> Medium</span>
+                <span class="legend-item"><span class="legend-dot legend-high"></span> High</span>
+            </div>
+            <div class="timeline-stats" id="timelineStats"></div>
+        </div>
+
+        <!-- CENTER: News Feed -->
+        <div class="news-feed-panel" id="newsFeed">
+            <div class="news-feed-header">
+                <span id="newsFeedTitle">News Feed</span>
+                <span id="newsFeedCount" class="muted">0 items</span>
+            </div>
+            <div class="news-feed-list" id="newsFeedList">
+                <div class="news-loading">Loading news...</div>
+            </div>
+            <div class="news-feed-pagination" id="newsPagination"></div>
+        </div>
+
+        <!-- RIGHT: Detail Panel -->
+        <div class="news-detail-panel" id="newsDetail">
+            <div class="detail-empty" id="detailEmpty">
+                <div class="detail-empty-icon">&#128200;</div>
+                <div class="detail-empty-title">Click a news event to see details</div>
+                <div class="detail-empty-text">
+                    Click on any news item in the feed to see full details, market effects, and what the data means for Gold and US100.
+                </div>
+                <div class="detail-empty-hint">
+                    <span class="hint-icon">&#128161;</span> Tip: Green blocks mean bullish, Red blocks mean bearish for each asset.
+                </div>
+            </div>
+            <div class="detail-content" id="detailContent" style="display:none"></div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+    <script src="/static/shared/sync_manager.js"></script>
+    <script src="/static/shared/timezone_utils.js"></script>
+    <script src="/static/news_terminal/news_effects.js"></script>
+    <script src="/static/news_terminal/news_sync.js"></script>
+    <script src="/static/news_terminal/news_feed.js"></script>
+    <script src="/static/news_terminal/news_timeline.js"></script>
+    <script src="/static/news_terminal/news_hover.js"></script>
+    <script src="/static/news_terminal/news_search.js"></script>
+    <script src="/static/news_terminal/news_app.js"></script>
+</body>
+</html>

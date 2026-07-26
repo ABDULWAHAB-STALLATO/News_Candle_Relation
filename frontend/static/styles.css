@@ -1,0 +1,311 @@
+/* ================================================================
+   Shared Base Styles – News Candle Relation Frontend
+   ================================================================ */
+
+html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+
+body {
+    font-family: Inter, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    background: #f3f4f6;
+    color: #101828;
+}
+
+/* ---- Utility ---- */
+
+.flex-column {
+    display: flex;
+    flex-direction: column;
+}
+
+.overflow-hidden {
+    overflow: hidden;
+}
+
+/* ---- Top Bar ---- */
+
+.appTopBar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.appTopBrand {
+    font-weight: 700;
+    font-size: 16px;
+    color: #6d55c7;
+}
+
+.appTopBrand span {
+    font-weight: 400;
+    color: #475569;
+}
+
+.appTopSpacer {
+    flex: 1;
+}
+
+/* ---- Timezone Control ---- */
+
+.appTimezoneControl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.appTimezoneControl select {
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid #d8dce6;
+    font-size: 12px;
+}
+
+/* ---- Nav Button ---- */
+
+.appNavBtn {
+    padding: 6px 14px;
+    background: #6d55c7;
+    color: white;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.appNavBtn:hover {
+    background: #5b43bd;
+}
+
+/* ---- Controls Toolbar ---- */
+
+#controls {
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    border-bottom: 1px solid #e5e7eb;
+    flex: 0 0 auto;
+}
+
+.controlRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* ---- Form Elements ---- */
+
+label {
+    font-size: 12px;
+    color: #475569;
+    font-weight: 500;
+}
+
+select,
+input[type="text"],
+input[type="date"],
+input[type="datetime-local"] {
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid #d8dce6;
+    font-size: 13px;
+    background: white;
+}
+
+/* ---- Buttons ---- */
+
+button {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid #cfd8e3;
+    background: #fff;
+    color: #0f172a;
+    transition: 0.15s ease;
+}
+
+button:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+
+button:active {
+    transform: scale(0.97);
+}
+
+.btn-primary {
+    background: #6d55c7;
+    color: #fff;
+    border-color: #6d55c7;
+}
+
+.btn-primary:hover {
+    background: #5b43bd;
+}
+
+.btn-secondary {
+    background: #fff;
+    color: #0f172a;
+}
+
+.btn-icon {
+    background: none;
+    border: none;
+    font-size: 16px;
+    padding: 4px 8px;
+    cursor: pointer;
+}
+
+/* ---- Muted ---- */
+
+.muted {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+/* ---- Toast Notifications ---- */
+
+#toastContainer {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nc-toast {
+    padding: 10px 16px;
+    background: #1e293b;
+    color: white;
+    border-radius: 8px;
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.25s ease;
+}
+
+.nc-toast-show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ---- Dark Mode Toggle ---- */
+
+.dmToggle {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    background: #e2e8f0;
+    border: 1px solid #cbd5e1;
+    cursor: pointer;
+    padding: 0;
+    overflow: hidden;
+    transition: background 0.2s ease;
+}
+
+.dmToggle:hover {
+    background: #cbd5e1;
+}
+
+.dmToggleIcon {
+    position: absolute;
+    top: 3px;
+    font-size: 14px;
+    line-height: 1;
+    transition: opacity 0.2s ease;
+}
+
+.dmToggleIcon.sun {
+    left: 6px;
+    opacity: 1;
+}
+
+.dmToggleIcon.moon {
+    right: 5px;
+    opacity: 0.4;
+}
+
+.dmToggleKnob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    transition: transform 0.2s ease;
+}
+
+[data-theme="dark"] .dmToggle {
+    background: #4f46e5;
+    border-color: #6366f1;
+}
+
+[data-theme="dark"] .dmToggleIcon.sun {
+    opacity: 0.4;
+}
+
+[data-theme="dark"] .dmToggleIcon.moon {
+    opacity: 1;
+}
+
+[data-theme="dark"] .dmToggleKnob {
+    transform: translateX(20px);
+    background: #1e1b4b;
+}
+
+/* ---- Sync Button States ---- */
+
+.sync-on {
+    background: #22c55e !important;
+    color: #fff !important;
+    border-color: #22c55e !important;
+}
+
+.sync-on:hover {
+    background: #16a34a !important;
+}
+
+.sync-off {
+    background: #fff;
+    color: #64748b;
+}
+
+.sync-off:hover {
+    background: #f1f5f9;
+}
+
+/* ---- Workspace ---- */
+
+.workspace {
+    flex: 1 1 auto;
+    position: relative;
+    min-height: 0;
+}
+
+.chart-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}

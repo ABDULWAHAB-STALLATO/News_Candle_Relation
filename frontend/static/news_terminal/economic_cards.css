@@ -1,0 +1,881 @@
+/* ================================================================
+   News Item Base - Light, Clean Design
+   ================================================================ */
+
+.news-item {
+    border: 1px solid #e8ecf1;
+    border-left: 3px solid #cbd5e1;
+    border-radius: 8px;
+    margin: 5px 0;
+    padding: 10px 12px;
+    background: #fff;
+    transition: background 0.12s ease;
+}
+
+.news-item:hover {
+    background: #f8fafc;
+}
+
+/* ================================================================
+   HIGH Impact - Light Highlight
+   ================================================================ */
+
+.news-item.news-item--high {
+    border-left: 3px solid #f87171;
+    background: #fff5f5;
+}
+
+.news-item.news-item--high:hover {
+    background: #fef2f2;
+}
+
+.news-item.news-item--high .news-item__impact {
+    background: #dc2626;
+    color: #fff;
+}
+
+/* MEDIUM Impact */
+
+.news-item.news-item--medium {
+    border-left: 3px solid #fbbf24;
+    background: #fffbeb;
+}
+
+.news-item.news-item--medium:hover {
+    background: #fefce8;
+}
+
+.news-item.news-item--medium .news-item__impact {
+    background: #d97706;
+    color: #fff;
+}
+
+/* LOW Impact */
+
+.news-item.news-item--low {
+    border-left: 3px solid #cbd5e1;
+    background: #fff;
+}
+
+.news-item.news-item--low:hover {
+    background: #f8fafc;
+}
+
+.news-item.news-item--low .news-item__impact {
+    background: #94a3b8;
+    color: #fff;
+}
+
+/* ================================================================
+   Impact Badge - Lighter, Refined
+   ================================================================ */
+
+.news-item__impact {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+}
+
+.news-item.news-item--high .news-item__impact {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+
+.news-item.news-item--medium .news-item__impact {
+    background: #fffbeb;
+    color: #d97706;
+    border: 1px solid #fde68a;
+}
+
+.news-item.news-item--low .news-item__impact {
+    background: #f8fafc;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+}
+
+/* ================================================================
+   Category Tag - Lighter, Refined
+   ================================================================ */
+
+.news-item__category {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0.85;
+}
+
+/* ================================================================
+   Asset Tags - Lighter
+   ================================================================ */
+
+.news-item__assets {
+    display: flex;
+    gap: 4px;
+}
+
+.news-item__asset-tag {
+    font-size: 9px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+}
+
+.news-item__asset-tag--gold {
+    background: #fef9ee;
+    color: #a16207;
+    border: 1px solid #fde68a;
+}
+
+.news-item__asset-tag--nasdaq {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+/* ================================================================
+   Currency Tag - Lighter, Refined
+   ================================================================ */
+
+.currency-tag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 5px;
+    letter-spacing: 0.4px;
+    border: 1px solid;
+}
+
+.currency-tag--usd { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+.currency-tag--eur { background: #fefce8; color: #ca8a04; border-color: #fef08a; }
+.currency-tag--gbp { background: #fdf2f8; color: #be185d; border-color: #fbcfe8; }
+.currency-tag--jpy { background: #f5f3ff; color: #7c3aed; border-color: #ddd6fe; }
+.currency-tag--aud { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
+.currency-tag--cad { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+.currency-tag--chf { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
+.currency-tag--cny { background: #fff7ed; color: #ea580c; border-color: #fed7aa; }
+.currency-tag--nzd { background: #f0f9ff; color: #0284c7; border-color: #bae6fd; }
+
+/* ================================================================
+   NEWS Tag - For non-economic events
+   ================================================================ */
+
+.news-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: #f1f5f9;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+}
+
+.news-tag-icon {
+    font-size: 8px;
+}
+
+/* Economic Calendar Tag */
+.econ-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: #ede9fe;
+    color: #7c3aed;
+    border: 1px solid #ddd6fe;
+}
+
+.econ-tag-icon {
+    font-size: 8px;
+}
+
+/* ================================================================
+   Outcome Values - Compact
+   ================================================================ */
+
+.news-item__outcomes {
+    display: flex;
+    gap: 14px;
+    margin-top: 6px;
+    padding: 6px 8px;
+    background: #f8fafc;
+    border-radius: 6px;
+    border: 1px solid #f1f5f9;
+}
+
+.outcome-value {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.outcome-label {
+    font-size: 9px;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.outcome-num {
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'SF Mono', 'Cascadia Code', monospace;
+    color: #1e293b;
+}
+
+/* ================================================================
+   Why It Matters / Market Effect - Light boxes
+   ================================================================ */
+
+.news-item__why {
+    font-size: 11px;
+    line-height: 1.5;
+    color: #64748b;
+    margin-top: 6px;
+    padding: 6px 8px;
+    background: #f8fafc;
+    border-radius: 6px;
+    border-left: 2px solid #a5b4fc;
+}
+
+.news-item__effect {
+    font-size: 11px;
+    line-height: 1.5;
+    color: #334155;
+    margin-top: 4px;
+    padding: 5px 8px;
+    background: #f0fdf4;
+    border-radius: 6px;
+    border-left: 2px solid #86efac;
+    font-weight: 500;
+}
+
+.why-label {
+    font-weight: 700;
+    color: #6366f1;
+}
+
+.effect-label {
+    font-weight: 700;
+    color: #16a34a;
+}
+
+/* ================================================================
+   News Item Layout
+   ================================================================ */
+
+.news-item__time {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    min-width: 40px;
+}
+
+.news-item__title {
+    font-size: 13px;
+    line-height: 1.4;
+    color: #1e293b;
+    font-weight: 500;
+}
+
+.news-item__source {
+    font-size: 10px;
+    color: #94a3b8;
+}
+
+/* ================================================================
+   Dark Mode
+   ================================================================ */
+
+[data-theme="dark"] .news-item {
+    background: #1a1333;
+    border-color: #2e2555;
+    border-left-color: #3b3570;
+}
+
+[data-theme="dark"] .news-item:hover {
+    background: #221a42;
+}
+
+[data-theme="dark"] .news-item.news-item--high {
+    border-left-color: #f87171;
+    background: rgba(248, 113, 113, 0.08);
+}
+
+[data-theme="dark"] .news-item.news-item--high:hover {
+    background: rgba(248, 113, 113, 0.12);
+}
+
+[data-theme="dark"] .news-item.news-item--high .news-item__impact {
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.25);
+}
+
+[data-theme="dark"] .news-item.news-item--medium {
+    border-left-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.04);
+}
+
+[data-theme="dark"] .news-item.news-item--medium:hover {
+    background: rgba(251, 191, 36, 0.08);
+}
+
+[data-theme="dark"] .news-item.news-item--medium .news-item__impact {
+    background: rgba(251, 191, 36, 0.12);
+    color: #fcd34d;
+    border-color: rgba(251, 191, 36, 0.2);
+}
+
+[data-theme="dark"] .news-item.news-item--low .news-item__impact {
+    background: rgba(100, 116, 139, 0.12);
+    color: #94a3b8;
+    border-color: rgba(100, 116, 139, 0.2);
+}
+
+[data-theme="dark"] .news-item.news-item--low {
+    border-left-color: #3b3570;
+    background: #1a1333;
+}
+
+[data-theme="dark"] .news-item__title {
+    color: #e8e0f5;
+}
+
+[data-theme="dark"] .news-item__outcomes {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .outcome-num {
+    color: #e8e0f5;
+}
+
+[data-theme="dark"] .news-item__why {
+    background: rgba(139, 114, 232, 0.08);
+    color: #b0a3cc;
+    border-left-color: #8b72e8;
+}
+
+[data-theme="dark"] .news-item__effect {
+    background: rgba(52, 211, 153, 0.08);
+    color: #86efac;
+    border-left-color: #34d399;
+}
+
+[data-theme="dark"] .news-tag {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #b0a3cc;
+}
+
+[data-theme="dark"] .econ-tag {
+    background: rgba(139, 114, 232, 0.12);
+    border-color: rgba(139, 114, 232, 0.2);
+    color: #a78bfa;
+}
+
+[data-theme="dark"] .news-item__asset-tag--gold {
+    background: rgba(251, 191, 36, 0.12);
+    color: #fbbf24;
+}
+
+[data-theme="dark"] .news-item__asset-tag--nasdaq {
+    background: rgba(59, 130, 246, 0.12);
+    color: #60a5fa;
+}
+
+[data-theme="dark"] .currency-tag--usd { background: rgba(59, 130, 246, 0.12); color: #60a5fa; border-color: rgba(59, 130, 246, 0.25); }
+[data-theme="dark"] .currency-tag--eur { background: rgba(251, 191, 36, 0.12); color: #fbbf24; border-color: rgba(251, 191, 36, 0.25); }
+[data-theme="dark"] .currency-tag--gbp { background: rgba(236, 72, 153, 0.12); color: #f472b6; border-color: rgba(236, 72, 153, 0.25); }
+[data-theme="dark"] .currency-tag--jpy { background: rgba(139, 114, 232, 0.12); color: #a78bfa; border-color: rgba(139, 114, 232, 0.25); }
+[data-theme="dark"] .currency-tag--aud { background: rgba(52, 211, 153, 0.12); color: #34d399; border-color: rgba(52, 211, 153, 0.25); }
+[data-theme="dark"] .currency-tag--cad { background: rgba(248, 113, 113, 0.12); color: #f87171; border-color: rgba(248, 113, 113, 0.25); }
+[data-theme="dark"] .currency-tag--chf { background: rgba(52, 211, 153, 0.12); color: #34d399; border-color: rgba(52, 211, 153, 0.25); }
+[data-theme="dark"] .currency-tag--cny { background: rgba(248, 113, 113, 0.12); color: #f87171; border-color: rgba(248, 113, 113, 0.25); }
+[data-theme="dark"] .currency-tag--nzd { background: rgba(56, 189, 248, 0.12); color: #38bdf8; border-color: rgba(56, 189, 248, 0.25); }
+
+[data-theme="dark"] .news-item__category {
+    opacity: 0.9;
+}
+
+/* ================================================================
+   Highlighted (sync)
+   ================================================================ */
+
+.news-item--highlighted {
+    background: rgba(99, 102, 241, 0.08) !important;
+    border-left-color: #6366f1 !important;
+    box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.2);
+}
+
+/* ================================================================
+   Detail Panel - Empty State
+   ================================================================ */
+
+.detail-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    text-align: center;
+    min-height: 300px;
+}
+
+.detail-empty-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+    opacity: 0.6;
+}
+
+.detail-empty-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 8px;
+}
+
+.detail-empty-text {
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.5;
+    max-width: 280px;
+}
+
+.detail-empty-hint {
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: #f0f9ff;
+    border-radius: 8px;
+    border: 1px solid #bfdbfe;
+    font-size: 12px;
+    color: #1e40af;
+    max-width: 280px;
+}
+
+/* Detail Content */
+.detail-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.detail-back-btn {
+    background: none;
+    border: none;
+    color: #6366f1;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+.detail-back-btn:hover { background: #f1f5f9; }
+
+.detail-header-info { flex: 1; }
+.detail-header-time { font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+.detail-header-cat {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    color: #fff;
+    font-weight: 600;
+}
+
+.detail-impact-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.detail-impact {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    text-transform: uppercase;
+}
+.detail-impact--high { background: #fee2e2; color: #dc2626; }
+.detail-impact--medium { background: #fef3c7; color: #d97706; }
+.detail-impact--low { background: #f1f5f9; color: #64748b; }
+
+.detail-asset-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+.detail-asset-tag--gold { background: #fef3c7; color: #92400e; }
+.detail-asset-tag--nasdaq { background: #dbeafe; color: #1e40af; }
+
+.detail-title {
+    font-size: 17px;
+    font-weight: 700;
+    padding: 14px 12px;
+    line-height: 1.4;
+    color: #1e293b;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+/* Market Effect Section */
+.detail-effect-section {
+    margin: 12px;
+    padding: 14px;
+    background: #f8fafc;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+}
+
+.detail-effect-header {
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+}
+
+.detail-effect-blocks { display: flex; gap: 10px; }
+
+.detail-effect-block {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 10px;
+    border-radius: 12px;
+    border: 2px solid;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.detail-effect-block__icon {
+    font-size: 28px;
+    margin-bottom: 6px;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
+}
+
+.detail-effect-block__label {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    margin-bottom: 2px;
+}
+
+.detail-effect-block__pair {
+    font-size: 11px;
+    font-weight: 600;
+    opacity: 0.8;
+}
+
+/* Gold Bullish - Bright Green */
+.detail-effect-block--bullish.detail-effect-block--gold {
+    background: linear-gradient(145deg, #dcfce7, #86efac);
+    border-color: #16a34a;
+    color: #14532d;
+    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+}
+
+/* Gold Bearish - Bright Red */
+.detail-effect-block--bearish.detail-effect-block--gold {
+    background: linear-gradient(145deg, #fee2e2, #fca5a5);
+    border-color: #dc2626;
+    color: #7f1d1d;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+/* NASDAQ Bullish - Bright Green */
+.detail-effect-block--bullish.detail-effect-block--nasdaq {
+    background: linear-gradient(145deg, #dcfce7, #86efac);
+    border-color: #16a34a;
+    color: #14532d;
+    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+}
+
+/* NASDAQ Bearish - Bright Red */
+.detail-effect-block--bearish.detail-effect-block--nasdaq {
+    background: linear-gradient(145deg, #fee2e2, #fca5a5);
+    border-color: #dc2626;
+    color: #7f1d1d;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.detail-effect-explanation {
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: rgba(99, 102, 241, 0.06);
+    border-radius: 6px;
+    font-size: 12px;
+    color: #475569;
+    line-height: 1.5;
+    border-left: 3px solid #6366f1;
+}
+
+/* Numbers Section */
+.detail-numbers {
+    margin: 12px;
+    padding: 14px;
+    background: #fffbeb;
+    border-radius: 10px;
+    border: 1px solid #fde68a;
+}
+
+.detail-numbers-header {
+    font-size: 12px;
+    font-weight: 700;
+    color: #92400e;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+}
+
+.detail-numbers-row { display: flex; gap: 12px; }
+
+.detail-number {
+    flex: 1;
+    text-align: center;
+    padding: 10px 8px;
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #fde68a;
+}
+
+.detail-number__label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #92400e;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.detail-number__value {
+    font-size: 18px;
+    font-weight: 800;
+    font-family: 'SF Mono', 'Cascadia Code', monospace;
+    color: #1e293b;
+}
+
+.detail-number--actual .detail-number__value { color: #16a34a; }
+.detail-number--forecast .detail-number__value { color: #2563eb; }
+.detail-number--previous .detail-number__value { color: #94a3b8; }
+
+/* Sections */
+.detail-section {
+    margin: 12px;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+.detail-section--effect { background: #f0fdf4; border-color: #bbf7d0; }
+.detail-section-header { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.detail-section-body { font-size: 13px; line-height: 1.6; color: #334155; }
+
+/* Meta & Link */
+.detail-meta {
+    margin: 12px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+.detail-meta-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; border-bottom: 1px solid #f1f5f9; }
+.detail-meta-row:last-child { border-bottom: none; }
+.detail-meta-label { color: #94a3b8; font-weight: 500; }
+.detail-meta-value { color: #1e293b; font-weight: 600; }
+
+.detail-link {
+    display: block;
+    margin: 12px;
+    padding: 10px 16px;
+    background: #6366f1;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+}
+.detail-link:hover { background: #4f46e5; }
+
+/* Dark mode - Detail Panel */
+[data-theme="dark"] .detail-header { border-bottom-color: #2e2555; }
+[data-theme="dark"] .detail-title { color: #e8e0f5; border-bottom-color: #2e2555; }
+[data-theme="dark"] .detail-back-btn:hover { background: #2e2555; }
+[data-theme="dark"] .detail-empty-title { color: #e8e0f5; }
+[data-theme="dark"] .detail-empty-text { color: #b0a3cc; }
+[data-theme="dark"] .detail-empty-hint { background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+[data-theme="dark"] .detail-impact-row { border-bottom-color: #2e2555; }
+[data-theme="dark"] .detail-effect-section { background: rgba(255,255,255,0.03); border-color: #2e2555; }
+
+/* Dark mode - Gold Bullish - Bright Green */
+[data-theme="dark"] .detail-effect-block--bullish.detail-effect-block--gold {
+    background: linear-gradient(145deg, rgba(34,197,94,0.2), rgba(34,197,94,0.08));
+    border-color: #22c55e;
+    color: #86efac;
+    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);
+}
+
+/* Dark mode - Gold Bearish - Bright Red */
+[data-theme="dark"] .detail-effect-block--bearish.detail-effect-block--gold {
+    background: linear-gradient(145deg, rgba(239,68,68,0.2), rgba(239,68,68,0.08));
+    border-color: #ef4444;
+    color: #fca5a5;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+}
+
+/* Dark mode - NASDAQ Bullish - Bright Green */
+[data-theme="dark"] .detail-effect-block--bullish.detail-effect-block--nasdaq {
+    background: linear-gradient(145deg, rgba(34,197,94,0.2), rgba(34,197,94,0.08));
+    border-color: #22c55e;
+    color: #86efac;
+    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);
+}
+
+/* Dark mode - NASDAQ Bearish - Bright Red */
+[data-theme="dark"] .detail-effect-block--bearish.detail-effect-block--nasdaq {
+    background: linear-gradient(145deg, rgba(239,68,68,0.2), rgba(239,68,68,0.08));
+    border-color: #ef4444;
+    color: #fca5a5;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+}
+[data-theme="dark"] .detail-effect-explanation { background: rgba(139,114,232,0.1); color: #b0a3cc; border-left-color: #8b72e8; }
+[data-theme="dark"] .detail-numbers { background: rgba(251,191,36,0.08); border-color: rgba(251,191,36,0.2); }
+[data-theme="dark"] .detail-number { background: rgba(255,255,255,0.04); border-color: rgba(255,191,36,0.15); }
+[data-theme="dark"] .detail-number__value { color: #e8e0f5; }
+[data-theme="dark"] .detail-number--actual .detail-number__value { color: #4ade80; }
+[data-theme="dark"] .detail-number--forecast .detail-number__value { color: #60a5fa; }
+[data-theme="dark"] .detail-section { background: rgba(255,255,255,0.03); border-color: #2e2555; }
+[data-theme="dark"] .detail-section--effect { background: rgba(52,211,153,0.06); border-color: rgba(52,211,153,0.15); }
+[data-theme="dark"] .detail-section-body { color: #b0a3cc; }
+[data-theme="dark"] .detail-meta { background: rgba(255,255,255,0.03); border-color: #2e2555; }
+[data-theme="dark"] .detail-meta-value { color: #e8e0f5; }
+[data-theme="dark"] .detail-link { background: #8b72e8; }
+
+/* ================================================================
+   Market Effect Blocks - Gold/NASDAQ Bullish/Bearish
+   ================================================================ */
+
+.news-item__effect-blocks {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.effect-block {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    border: 1px solid;
+    cursor: default;
+}
+
+.effect-block__icon {
+    font-size: 8px;
+}
+
+.effect-block__label {
+    font-size: 9px;
+}
+
+/* Gold Bullish - Green */
+.effect-block--gold.effect-block--bullish {
+    background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+    color: #15803d;
+    border-color: #22c55e;
+    box-shadow: 0 1px 4px rgba(34, 197, 94, 0.2);
+}
+
+/* Gold Bearish - Red */
+.effect-block--gold.effect-block--bearish {
+    background: linear-gradient(135deg, #fee2e2, #fecaca);
+    color: #b91c1c;
+    border-color: #ef4444;
+    box-shadow: 0 1px 4px rgba(239, 68, 68, 0.2);
+}
+
+/* NASDAQ Bullish - Blue */
+.effect-block--nasdaq.effect-block--bullish {
+    background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+    color: #1d4ed8;
+    border-color: #3b82f6;
+    box-shadow: 0 1px 4px rgba(59, 130, 246, 0.2);
+}
+
+/* NASDAQ Bearish - Orange */
+.effect-block--nasdaq.effect-block--bearish {
+    background: linear-gradient(135deg, #ffedd5, #fed7aa);
+    color: #c2410c;
+    border-color: #f97316;
+    box-shadow: 0 1px 4px rgba(249, 115, 22, 0.2);
+}
+
+/* Neutral */
+.effect-block--neutral {
+    background: #f8fafc;
+    color: #94a3b8;
+    border-color: #e2e8f0;
+}
+
+/* Dark mode for effect blocks */
+[data-theme="dark"] .effect-block--gold.effect-block--bullish {
+    background: rgba(34, 197, 94, 0.12);
+    color: #4ade80;
+    border-color: rgba(34, 197, 94, 0.25);
+}
+
+[data-theme="dark"] .effect-block--gold.effect-block--bearish {
+    background: rgba(239, 68, 68, 0.12);
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.25);
+}
+
+[data-theme="dark"] .effect-block--nasdaq.effect-block--bullish {
+    background: rgba(34, 197, 94, 0.12);
+    color: #4ade80;
+    border-color: rgba(34, 197, 94, 0.25);
+}
+
+[data-theme="dark"] .effect-block--nasdaq.effect-block--bearish {
+    background: rgba(239, 68, 68, 0.12);
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.25);
+}
+
+[data-theme="dark"] .effect-block--neutral {
+    background: rgba(100, 116, 139, 0.1);
+    color: #94a3b8;
+    border-color: rgba(100, 116, 139, 0.2);
+}
