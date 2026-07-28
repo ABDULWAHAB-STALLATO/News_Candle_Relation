@@ -71,6 +71,33 @@ body {
     font-size: 12px;
 }
 
+.appTimeFormatBtn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #d8dce6;
+    background: #fff;
+    color: #475569;
+    transition: 0.15s ease;
+}
+
+.appTimeFormatBtn:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+
+[data-theme="dark"] .appTimeFormatBtn {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .appTimeFormatBtn:hover {
+    background: #334155;
+}
+
 /* ---- Nav Button ---- */
 
 .appNavBtn {
@@ -275,6 +302,25 @@ button:active {
 
 /* ---- Sync Button States ---- */
 
+.cal-toggle-on {
+    background: #6366f1 !important;
+    color: #fff !important;
+    border-color: #6366f1 !important;
+}
+
+.cal-toggle-on:hover {
+    background: #4f46e5 !important;
+}
+
+.cal-toggle-off {
+    background: #fff;
+    color: #64748b;
+}
+
+.cal-toggle-off:hover {
+    background: #f1f5f9;
+}
+
 .sync-on {
     background: #22c55e !important;
     color: #fff !important;
@@ -308,4 +354,262 @@ button:active {
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+/* ---- Update Data Button ---- */
+
+.appUpdateBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    background: #10b981;
+    color: #fff;
+    border: 1px solid #10b981;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s ease;
+}
+
+.appUpdateBtn:hover {
+    background: #059669;
+    border-color: #059669;
+}
+
+.appUpdateBtn:active {
+    transform: scale(0.97);
+}
+
+.appUpdateBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.appUpdateBtn .updateBtnIcon {
+    font-size: 14px;
+    display: inline-block;
+    transition: transform 0.3s ease;
+}
+
+.appUpdateBtn:disabled .updateBtnIcon {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.appUpdateProgress {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #166534;
+    font-weight: 500;
+}
+
+.updateSpinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid #bbf7d0;
+    border-top-color: #166534;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+/* Dark mode */
+[data-theme="dark"] .appUpdateBtn {
+    background: #059669;
+    border-color: #059669;
+}
+
+[data-theme="dark"] .appUpdateBtn:hover {
+    background: #047857;
+}
+
+[data-theme="dark"] .appUpdateProgress {
+    background: #022c22;
+    border-color: #064e3b;
+    color: #6ee7b7;
+}
+
+[data-theme="dark"] .updateSpinner {
+    border-color: #064e3b;
+    border-top-color: #6ee7b7;
+}
+
+/* ---- Multi-Select Dropdown ---- */
+
+.nc-multiselect {
+    position: relative;
+    display: inline-block;
+    min-width: 160px;
+}
+
+.nc-multiselect-trigger {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid #d8dce6;
+    border-radius: 6px;
+    font-size: 13px;
+    background: #fff;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nc-multiselect-trigger:hover {
+    border-color: #93c5fd;
+}
+
+.nc-multiselect-label {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nc-multiselect-arrow {
+    font-size: 10px;
+    color: #64748b;
+    flex-shrink: 0;
+}
+
+.nc-multiselect-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 4px;
+    background: #fff;
+    border: 1px solid #d8dce6;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    z-index: 1000;
+    max-height: 320px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.nc-multiselect-search {
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 12px;
+    outline: none;
+    flex-shrink: 0;
+}
+
+.nc-multiselect-options {
+    overflow-y: auto;
+    flex: 1;
+    padding: 4px 0;
+}
+
+.nc-multiselect-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: background 0.1s;
+}
+
+.nc-multiselect-option:hover {
+    background: #f1f5f9;
+}
+
+.nc-multiselect-option.selected {
+    background: #eff6ff;
+}
+
+.nc-multiselect-option input[type="checkbox"] {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.nc-multiselect-option .nc-ms-color {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.nc-multiselect-option .nc-ms-label {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nc-multiselect-actions {
+    display: flex;
+    gap: 6px;
+    padding: 6px 10px;
+    border-top: 1px solid #e5e7eb;
+    flex-shrink: 0;
+}
+
+.nc-ms-action {
+    padding: 3px 10px;
+    font-size: 11px;
+    border: 1px solid #d8dce6;
+    border-radius: 4px;
+    background: #fff;
+    cursor: pointer;
+    color: #475569;
+}
+
+.nc-ms-action:hover {
+    background: #f1f5f9;
+}
+
+/* Dark mode multi-select */
+[data-theme="dark"] .nc-multiselect-trigger {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .nc-multiselect-dropdown {
+    background: #1e293b;
+    border-color: #334155;
+}
+
+[data-theme="dark"] .nc-multiselect-search {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .nc-multiselect-option:hover {
+    background: #334155;
+}
+
+[data-theme="dark"] .nc-multiselect-option.selected {
+    background: #1e3a5f;
+}
+
+[data-theme="dark"] .nc-multiselect-actions {
+    border-top-color: #334155;
+}
+
+[data-theme="dark"] .nc-ms-action {
+    background: #0f172a;
+    border-color: #334155;
+    color: #94a3b8;
 }

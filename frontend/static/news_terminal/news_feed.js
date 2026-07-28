@@ -48,17 +48,19 @@ window.NewsFeed = class NewsFeed {
         cat.style.backgroundColor = (item.category && item.category.color) ? item.category.color : '#94a3b8';
         cat.textContent = (item.category && item.category.name) ? item.category.name : 'Other';
 
-        // Source tag (NEWS or ECONOMIC CALENDAR)
-        var isEconEvent = item.source && (
-            item.source.indexOf('Forex Factory') !== -1
-        );
+        // Source tag - show actual source name
         var sourceTag = document.createElement('span');
+        var srcName = item.source || '';
+        var isEconEvent = srcName.indexOf('Forex Factory') !== -1 || srcName.indexOf('TradingView') !== -1;
         if (isEconEvent) {
             sourceTag.className = 'econ-tag';
-            sourceTag.innerHTML = '<span class="econ-tag-icon">&#128200;</span> FF';
+            var shortSrc = srcName.replace(' Calendar', '').replace(' API', '');
+            if (shortSrc.length > 8) shortSrc = shortSrc.substring(0, 8);
+            sourceTag.innerHTML = '<span class="econ-tag-icon">&#128200;</span> ' + shortSrc;
         } else {
             sourceTag.className = 'news-tag';
-            sourceTag.innerHTML = '<span class="news-tag-icon">&#128240;</span> NEWS';
+            var shortNews = srcName.length > 8 ? srcName.substring(0, 8) : srcName;
+            sourceTag.innerHTML = '<span class="news-tag-icon">&#128240;</span> ' + shortNews;
         }
 
         // Currency tag
@@ -200,15 +202,10 @@ window.NewsFeed = class NewsFeed {
 
     _formatTime(isoString) {
         if (!isoString) return '';
+        if (window.NCTimezone) return window.NCTimezone.formatTime(isoString);
         var date = new Date(isoString);
-        var tz = 'UTC';
-        try {
-            var sel = document.getElementById('timezone');
-            if (sel) tz = sel.value;
-        } catch(e) {}
-        return date.toLocaleString('en-GB', {
-            timeZone: tz,
-            hour: '2-digit', minute: '2-digit', hour12: false,
+        return date.toLocaleString('en-US', {
+            hour: 'numeric', minute: '2-digit', hour12: true,
         });
     }
 

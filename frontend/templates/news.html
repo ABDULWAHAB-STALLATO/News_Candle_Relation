@@ -20,14 +20,34 @@
         <label class="appTimezoneControl" title="Display timezone">
             <span>Timezone</span>
             <select id="timezone">
-                <option value="UTC" selected>UTC</option>
+                <option value="UTC">UTC</option>
                 <option value="America/New_York">New York</option>
+                <option value="America/Chicago">Chicago</option>
+                <option value="America/Los_Angeles">Los Angeles</option>
                 <option value="Europe/London">London</option>
+                <option value="Europe/Paris">Paris</option>
+                <option value="Europe/Berlin">Berlin</option>
+                <option value="Asia/Dubai">Dubai</option>
                 <option value="Asia/Karachi">Asia/Karachi</option>
+                <option value="Asia/Kolkata">Mumbai</option>
+                <option value="Asia/Singapore">Singapore</option>
+                <option value="Asia/Shanghai">Shanghai</option>
                 <option value="Asia/Tokyo">Tokyo</option>
+                <option value="Asia/Seoul">Seoul</option>
+                <option value="Australia/Sydney">Sydney</option>
+                <option value="Pacific/Auckland">Auckland</option>
             </select>
         </label>
+        <button id="timeFormatToggle" class="appTimeFormatBtn" type="button" title="Toggle 12h/24h time format">12h</button>
         <div class="appTopSpacer"></div>
+        <button id="updateDataBtn" class="appUpdateBtn" type="button" title="Fetch latest data from all sources">
+            <span class="updateBtnIcon">&#8635;</span>
+            <span class="updateBtnLabel">Update Data</span>
+        </button>
+        <div id="updateProgress" class="appUpdateProgress" style="display:none">
+            <span class="updateSpinner"></span>
+            <span id="updateProgressText">Updating...</span>
+        </div>
         <button id="appThemeToggle" class="dmToggle" type="button" aria-label="Toggle dark mode">
             <span class="dmToggleIcon sun">&#9728;</span>
             <span class="dmToggleIcon moon">&#9790;</span>
@@ -71,38 +91,46 @@
             </select>
 
             <label>Category</label>
-            <select id="newsCategoryFilter">
-                <option value="all" selected>All Events</option>
-                <option value="forex_factory">Forex Factory Calendar</option>
-                <option value="FOMC">FOMC</option>
-                <option value="CPI">CPI / Inflation</option>
-                <option value="Employment">Employment / NFP</option>
-                <option value="GDP">GDP</option>
-                <option value="PMI">PMI</option>
-                <option value="PPI">PPI</option>
-                <option value="Interest Rate">Interest Rate</option>
-                <option value="Consumer">Consumer</option>
-                <option value="Retail Sales">Retail Sales</option>
-                <option value="Housing">Housing</option>
-                <option value="Trade Balance">Trade Balance</option>
-                <option value="Yield">Yield</option>
-                <option value="Market">Market</option>
-                <option value="Trump">Trump</option>
-                <option value="Geopolitical">Geopolitical</option>
-                <option value="Earnings">Earnings</option>
-                <option value="Fed Speak">Fed Speak</option>
-                <option value="Monetary Policy">Monetary Policy</option>
-                <option value="Jobless Claims">Jobless Claims</option>
-                <option value="Speech">Speech</option>
-                <option value="Tariffs">Tariffs</option>
-                <option value="Other">Other</option>
-            </select>
+            <div class="nc-multiselect" id="newsCategoryFilter">
+                <button class="nc-multiselect-trigger" type="button">
+                    <span class="nc-multiselect-label">All Events</span>
+                    <span class="nc-multiselect-arrow">&#9662;</span>
+                </button>
+                <div class="nc-multiselect-dropdown" style="display:none">
+                    <input type="text" class="nc-multiselect-search" placeholder="Search categories...">
+                    <div class="nc-multiselect-options"></div>
+                    <div class="nc-multiselect-actions">
+                        <button type="button" class="nc-ms-action" data-action="selectall">All</button>
+                        <button type="button" class="nc-ms-action" data-action="clear">Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <label>Source</label>
+            <div class="nc-multiselect" id="newsSourceFilter">
+                <button class="nc-multiselect-trigger" type="button">
+                    <span class="nc-multiselect-label">All Sources</span>
+                    <span class="nc-multiselect-arrow">&#9662;</span>
+                </button>
+                <div class="nc-multiselect-dropdown" style="display:none">
+                    <input type="text" class="nc-multiselect-search" placeholder="Search sources...">
+                    <div class="nc-multiselect-options"></div>
+                    <div class="nc-multiselect-actions">
+                        <button type="button" class="nc-ms-action" data-action="selectall">All</button>
+                        <button type="button" class="nc-ms-action" data-action="clear">Clear</button>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="controlRow">
             <input type="text" id="newsSearch" placeholder="Search news..." style="flex:1; min-width:200px">
             <button id="newsSearchBtn" class="btn-primary">Search</button>
             <button id="newsClearSearchBtn" class="btn-secondary">Clear</button>
+
+            <button id="calendarOnlyBtn" class="btn-secondary cal-toggle-off" title="Show only economic calendar events (same as FF calendar page)">
+                &#128197; Calendar Only
+            </button>
 
             <button id="syncToggleBtn" class="btn-secondary sync-off" title="Toggle sync with Chart Terminal (press S)">
                 Sync: OFF
@@ -163,6 +191,7 @@
 
     <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+    <script src="/static/shared/nc_multiselect.js"></script>
     <script src="/static/shared/sync_manager.js"></script>
     <script src="/static/shared/timezone_utils.js"></script>
     <script src="/static/news_terminal/news_effects.js"></script>

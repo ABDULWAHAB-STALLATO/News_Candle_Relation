@@ -55,7 +55,7 @@ def insert_news(item, classification, source_id, is_backfilled=False):
     return execute_query(sql, params, fetch=False)
 
 
-def get_news_by_time_range(start, end, asset, impact=None, limit=50, source_id=None):
+def get_news_by_time_range(start, end, asset, impact=None, limit=50, source_id=None, source_ids=None):
     conditions = [
         "n.published_at >= :start",
         "n.published_at <= :end",
@@ -63,7 +63,12 @@ def get_news_by_time_range(start, end, asset, impact=None, limit=50, source_id=N
     ]
     params = {'start': start, 'end': end, 'asset': asset, 'limit': limit}
 
-    if source_id:
+    if source_ids:
+        placeholders = ','.join(f":sid{i}" for i in range(len(source_ids)))
+        conditions.append(f"n.source_id IN ({placeholders})")
+        for i, sid in enumerate(source_ids):
+            params[f'sid{i}'] = sid
+    elif source_id:
         conditions.append("n.source_id = :source_id")
         params['source_id'] = source_id
 
@@ -94,11 +99,16 @@ def get_news_by_time_range(start, end, asset, impact=None, limit=50, source_id=N
     return execute_query(sql, params)
 
 
-def get_news_by_date(date_str, asset=None, source_id=None):
-    conditions = ["DATE(n.published_at) = :date"]
-    params = {'date': date_str}
+def get_news_by_date(date_str, asset=None, source_id=None, source_ids=None, tz_offset='+00:00'):
+    conditions = ["DATE(CONVERT_TZ(n.published_at, '+00:00', :tz)) = :date"]
+    params = {'date': date_str, 'tz': tz_offset}
 
-    if source_id:
+    if source_ids:
+        placeholders = ','.join(f":sid{i}" for i in range(len(source_ids)))
+        conditions.append(f"n.source_id IN ({placeholders})")
+        for i, sid in enumerate(source_ids):
+            params[f'sid{i}'] = sid
+    elif source_id:
         conditions.append("n.source_id = :source_id")
         params['source_id'] = source_id
 

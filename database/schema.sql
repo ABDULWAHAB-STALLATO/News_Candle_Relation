@@ -61,6 +61,7 @@ INSERT IGNORE INTO news_sources (name, source_type, url, reliability) VALUES
 ('GNews',                 'api',     'https://gnews.io',                      6),
 ('Investing.com',         'scraper', 'https://www.investing.com',             9),
 ('Forex Factory',         'scraper', 'https://www.forexfactory.com',          8),
+('TradingView Calendar',  'scraper', 'https://www.tradingview.com/economic-calendar/', 8),
 ('TradingEconomics',      'scraper', 'https://tradingeconomics.com',          8),
 ('BLS',                   'scraper', 'https://www.bls.gov',                   10),
 ('BEA',                   'scraper', 'https://www.bea.gov',                   10),

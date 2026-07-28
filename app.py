@@ -32,6 +32,12 @@ def create_app():
     exports_dir = Config.EXPORTS_DIR
     os.makedirs(exports_dir, exist_ok=True)
 
+    try:
+        from ingestion.scheduler import start_scheduler
+        start_scheduler()
+    except Exception as e:
+        logger.warning(f"Scheduler failed to start: {e}")
+
     @app.route('/')
     def index():
         return render_template('news.html')
@@ -72,9 +78,10 @@ def create_app():
 
 
 if __name__ == '__main__':
+    port = int(os.environ.get('PORT', 5000))
     app = create_app()
     socketio = app.extensions.get('socketio')
     if socketio:
-        socketio.run(app, host='0.0.0.0', port=5000, debug=False, allow_unsafe_werkzeug=True)
+        socketio.run(app, host='0.0.0.0', port=port, debug=False, allow_unsafe_werkzeug=True)
     else:
-        app.run(host='0.0.0.0', port=5000, debug=False)
+        app.run(host='0.0.0.0', port=port, debug=False)

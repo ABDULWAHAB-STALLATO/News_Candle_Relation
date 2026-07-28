@@ -1,5 +1,6 @@
 import json
 import logging
+import threading
 from datetime import datetime, date
 from decimal import Decimal
 from flask import Blueprint, request, jsonify
@@ -19,14 +20,39 @@ logger = logging.getLogger(__name__)
 
 news_bp = Blueprint('news', __name__)
 
+# --- Update state tracking ---
+_update_state = {
+    'running': False,
+    'started_at': None,
+    'completed_at': None,
+    'progress': [],
+    'total_stored': 0,
+    'total_fetched': 0,
+    'worker_count': 0,
+    'error': None,
+}
+_update_lock = threading.Lock()
+
 
 def _wrap(data):
     return jsonify({'ok': True, 'data': data})
 
 
+def _local_hour(dt, tz_offset='+00:00'):
+    try:
+        sign = 1 if tz_offset[0] == '+' else -1
+        parts = tz_offset[1:].split(':')
+        offset_minutes = sign * (int(parts[0]) * 60 + int(parts[1]))
+        from datetime import timedelta
+        local_dt = dt + timedelta(minutes=offset_minutes)
+        return local_dt.strftime('%I:%M %p').lstrip('0')
+    except Exception:
+        return dt.strftime('%H:%M')
+
+
 def _news_item(r):
     dt = r['published_at']
-    pub = dt.isoformat() if hasattr(dt, 'isoformat') else str(dt)
+    pub = dt.strftime('%Y-%m-%dT%H:%M:%SZ') if hasattr(dt, 'strftime') else str(dt)
     title = r['title']
     clean_title = title.split(': ', 1)[1] if ': ' in title else title
 
@@ -73,8 +99,16 @@ def api_time_range():
     if not start or not end:
         return jsonify({'ok': False, 'error': 'start and end required'}), 400
 
-    source_id = int(source) if source else None
-    rows = get_news_by_time_range(start, end, asset, impact, limit, source_id=source_id)
+    source_ids = None
+    source_id = None
+    if source:
+        parts = [s.strip() for s in source.split(',') if s.strip()]
+        if len(parts) > 1:
+            source_ids = [int(s) for s in parts]
+        else:
+            source_id = int(parts[0])
+
+    rows = get_news_by_time_range(start, end, asset, impact, limit, source_id=source_id, source_ids=source_ids)
     news = [_news_item(r) for r in rows]
 
     return _wrap({
@@ -88,12 +122,21 @@ def api_date():
     date_str = request.args.get('date')
     asset = request.args.get('asset')
     source = request.args.get('source')
+    tz_offset = request.args.get('tz_offset', '+00:00')
 
     if not date_str:
         return jsonify({'ok': False, 'error': 'date required'}), 400
 
-    source_id = int(source) if source else None
-    rows = get_news_by_date(date_str, asset, source_id=source_id)
+    source_ids = None
+    source_id = None
+    if source:
+        parts = [s.strip() for s in source.split(',') if s.strip()]
+        if len(parts) > 1:
+            source_ids = [int(s) for s in parts]
+        else:
+            source_id = int(parts[0])
+
+    rows = get_news_by_date(date_str, asset, source_id=source_id, source_ids=source_ids, tz_offset=tz_offset)
 
     by_hour = {}
     categories = {}
@@ -101,7 +144,10 @@ def api_date():
 
     for r in rows:
         dt = r['published_at']
-        hour = dt.strftime('%H') if hasattr(dt, 'strftime') else '00'
+        if hasattr(dt, 'strftime'):
+            hour = _local_hour(dt, tz_offset)
+        else:
+            hour = '00'
         item = _news_item(r)
 
         if hour not in by_hour:
@@ -213,3 +259,125 @@ def api_backfill_status():
 @news_bp.route('/api/health')
 def api_health():
     return jsonify({'ok': True, 'status': 'healthy'})
+
+
+def _broadcast_update(event, data):
+    try:
+        from ws_handlers.handlers import socketio
+        socketio.emit('update_progress', {'event': event, **data}, namespace='/')
+    except Exception:
+        pass
+
+
+def _run_update_workers():
+    global _update_state
+    from ingestion.scheduler import get_all_workers
+
+    workers = get_all_workers()
+    active_workers = {k: v for k, v in workers.items() if v.is_active}
+
+    with _update_lock:
+        _update_state['running'] = True
+        _update_state['started_at'] = datetime.utcnow().isoformat()
+        _update_state['completed_at'] = None
+        _update_state['progress'] = []
+        _update_state['total_stored'] = 0
+        _update_state['total_fetched'] = 0
+        _update_state['worker_count'] = len(active_workers)
+        _update_state['error'] = None
+
+    _broadcast_update('started', {
+        'worker_count': len(active_workers),
+        'workers': list(active_workers.keys()),
+    })
+
+    total_stored = 0
+    total_fetched = 0
+
+    for i, (name, worker) in enumerate(active_workers.items()):
+        worker_entry = {
+            'name': name,
+            'status': 'running',
+            'stored': 0,
+            'fetched': 0,
+            'error': None,
+        }
+
+        with _update_lock:
+            _update_state['progress'].append(worker_entry)
+
+        _broadcast_update('worker_started', {
+            'worker': name,
+            'index': i + 1,
+            'total': len(active_workers),
+        })
+
+        try:
+            items = worker.fetch()
+            fetched = len(items) if items else 0
+            stored = worker.process_items(items) if items else 0
+
+            worker_entry['fetched'] = fetched
+            worker_entry['stored'] = stored
+            worker_entry['status'] = 'done'
+
+            total_fetched += fetched
+            total_stored += stored
+
+            _broadcast_update('worker_done', {
+                'worker': name,
+                'fetched': fetched,
+                'stored': stored,
+                'index': i + 1,
+                'total': len(active_workers),
+            })
+
+        except Exception as e:
+            worker_entry['status'] = 'error'
+            worker_entry['error'] = str(e)
+            logger.error(f"Update worker {name} failed: {e}")
+
+            _broadcast_update('worker_error', {
+                'worker': name,
+                'error': str(e),
+                'index': i + 1,
+                'total': len(active_workers),
+            })
+
+    with _update_lock:
+        _update_state['running'] = False
+        _update_state['completed_at'] = datetime.utcnow().isoformat()
+        _update_state['total_stored'] = total_stored
+        _update_state['total_fetched'] = total_fetched
+
+    _broadcast_update('completed', {
+        'total_stored': total_stored,
+        'total_fetched': total_fetched,
+        'worker_count': len(active_workers),
+    })
+
+    logger.info(f"Update complete: {total_stored}/{total_fetched} stored/fetched from {len(active_workers)} workers")
+
+
+@news_bp.route('/api/update-data', methods=['POST'])
+def api_update_data():
+    with _update_lock:
+        if _update_state['running']:
+            return jsonify({
+                'ok': False,
+                'error': 'Update already in progress',
+                'started_at': _update_state['started_at'],
+            }), 409
+
+    thread = threading.Thread(target=_run_update_workers, daemon=True)
+    thread.start()
+
+    return jsonify({'ok': True, 'message': 'Update started'})
+
+
+@news_bp.route('/api/update-data/status')
+def api_update_data_status():
+    with _update_lock:
+        state = dict(_update_state)
+        state['progress'] = list(state['progress'])
+    return jsonify({'ok': True, 'data': state})

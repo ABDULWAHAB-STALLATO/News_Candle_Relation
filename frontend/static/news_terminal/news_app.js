@@ -3,6 +3,8 @@
 (function() {
     'use strict';
 
+    if (window.NCTimezone) window.NCTimezone.init();
+
     var syncManager = new window.NCSyncManager();
 
     var feed = new window.NewsFeed(
@@ -59,21 +61,99 @@
     // Filter changes
     var assetFilter = document.getElementById('newsAssetFilter');
     var impactFilter = document.getElementById('newsImpactFilter');
-    var categoryFilter = document.getElementById('newsCategoryFilter');
     var currencyFilter = document.getElementById('newsCurrencyFilter');
     var timezoneSelect = document.getElementById('timezone');
 
+    // Category multi-select
+    var categoryMS = null;
+    var sourceMS = null;
+
+    function initFilters() {
+        // Fetch categories and sources from API, then build multi-selects
+        Promise.all([
+            fetch('/api/news/categories').then(function(r) { return r.json(); }),
+            fetch('/api/news/sources').then(function(r) { return r.json(); })
+        ]).then(function(results) {
+            var catData = results[0];
+            var srcData = results[1];
+
+            if (catData.ok && catData.data.categories) {
+                var catItems = catData.data.categories.map(function(c) {
+                    return { value: c.name, label: c.name, color: c.color };
+                });
+                categoryMS = new window.NCMultiSelect(
+                    document.getElementById('newsCategoryFilter'),
+                    {
+                        items: catItems,
+                        labelKey: 'label',
+                        valueKey: 'value',
+                        colorKey: 'color',
+                        onChange: function() {
+                            timeline.loadTimeline();
+                            loadDateNews(dateInput ? dateInput.value : null);
+                        }
+                    }
+                );
+            }
+
+            if (srcData.ok && srcData.data.sources) {
+                var srcItems = srcData.data.sources.map(function(s) {
+                    return { value: String(s.id), label: s.name, type: s.source_type };
+                });
+                sourceMS = new window.NCMultiSelect(
+                    document.getElementById('newsSourceFilter'),
+                    {
+                        items: srcItems,
+                        labelKey: 'label',
+                        valueKey: 'value',
+                        onChange: function() {
+                            timeline.loadTimeline();
+                            loadDateNews(dateInput ? dateInput.value : null);
+                        }
+                    }
+                );
+
+                // Apply Calendar Only mode on load
+                if (calendarOnlyMode && sourceMS) {
+                    sourceMS.setSelected(CALENDAR_SOURCE_IDS);
+                }
+            }
+
+            // Set dateInput to user's local date
+            if (dateInput && !dateInput.value) {
+                dateInput.value = _getLocalDateStr();
+            }
+
+            // Load initial date after filters are ready
+            loadDateNews(dateInput ? dateInput.value : _getLocalDateStr());
+        }).catch(function() {
+            loadDateNews(dateInput ? dateInput.value : _getLocalDateStr());
+        });
+    }
+
     if (timezoneSelect) {
         timezoneSelect.addEventListener('change', function() {
-            timeline.loadTimeline();
-            loadDateNews(dateInput ? dateInput.value : null);
             try { localStorage.setItem('nc_timezone', timezoneSelect.value); } catch(e) {}
+            _updateDateForTimezone();
+            timeline.loadTimeline();
+            loadDateNews(_getLocalDateStr());
         });
-        // Restore saved timezone
-        try {
-            var saved = localStorage.getItem('nc_timezone');
-            if (saved) timezoneSelect.value = saved;
-        } catch(e) {}
+    }
+
+    // 12h/24h format toggle
+    var timeFormatBtn = document.getElementById('timeFormatToggle');
+    if (timeFormatBtn) {
+        var is12 = window.NCTimezone ? window.NCTimezone.is12Hour() : true;
+        timeFormatBtn.textContent = is12 ? '12h' : '24h';
+
+        timeFormatBtn.addEventListener('click', function() {
+            var ntz = window.NCTimezone;
+            if (!ntz) return;
+            var new12 = !ntz.is12Hour();
+            ntz.set12Hour(new12);
+            timeFormatBtn.textContent = new12 ? '12h' : '24h';
+            loadDateNews(_getLocalDateStr());
+        });
     }
 
     if (assetFilter) {
@@ -97,18 +177,62 @@
         });
     }
 
-    if (categoryFilter) {
-        categoryFilter.addEventListener('change', function() {
-            timeline.loadTimeline();
-            loadDateNews(dateInput ? dateInput.value : null);
-        });
-    }
-
     if (dateInput) {
         dateInput.addEventListener('change', function() {
             timeline.goToDate(dateInput.value);
             loadDateNews(dateInput.value);
         });
+    }
+
+    // Calendar Only toggle
+    var calendarOnlyBtn = document.getElementById('calendarOnlyBtn');
+    var calendarOnlyMode = false;
+    // Calendar source IDs: economic data providers
+    var CALENDAR_SOURCE_IDS = ['1','2','3','6','7','8','9','10','11','12','13','14','24'];
+
+    if (calendarOnlyBtn) {
+        try {
+            calendarOnlyMode = localStorage.getItem('nc_calendar_only') === '1';
+            if (calendarOnlyMode) {
+                calendarOnlyBtn.className = 'btn-secondary cal-toggle-on';
+            }
+        } catch(e) {}
+
+        calendarOnlyBtn.addEventListener('click', function() {
+            calendarOnlyMode = !calendarOnlyMode;
+            calendarOnlyBtn.className = calendarOnlyMode ? 'btn-secondary cal-toggle-on' : 'btn-secondary cal-toggle-off';
+            try { localStorage.setItem('nc_calendar_only', calendarOnlyMode ? '1' : '0'); } catch(e) {}
+
+            if (sourceMS) {
+                if (calendarOnlyMode) {
+                    sourceMS.setSelected(CALENDAR_SOURCE_IDS);
+                } else {
+                    sourceMS.clearAll();
+                }
+            }
+
+            timeline.loadTimeline();
+            loadDateNews(dateInput ? dateInput.value : null);
+        });
+    }
+
+    // --- Timezone-aware date helpers ---
+    function _getLocalDateStr() {
+        if (!dateInput) return new Date().toISOString().slice(0, 10);
+        var sel = document.getElementById('timezone');
+        var tz = (sel && sel.value) || 'UTC';
+        var now = new Date();
+        var parts = now.toLocaleDateString('en-CA', { timeZone: tz }).split('-');
+        return dateInput.value || (parts[0] + '-' + parts[1] + '-' + parts[2]);
+    }
+
+    function _updateDateForTimezone() {
+        if (!dateInput) return;
+        var sel = document.getElementById('timezone');
+        var tz = (sel && sel.value) || 'UTC';
+        var now = new Date();
+        var localDate = now.toLocaleDateString('en-CA', { timeZone: tz });
+        dateInput.value = localDate;
     }
 
     // Dark mode toggle
@@ -128,8 +252,97 @@
         exportBtn.addEventListener('click', function() { exportCSV(); });
     }
 
+    // Update Data button
+    var updateBtn = document.getElementById('updateDataBtn');
+    var updateProgress = document.getElementById('updateProgress');
+    var updateProgressText = document.getElementById('updateProgressText');
+    var updating = false;
+
+    if (updateBtn) {
+        updateBtn.addEventListener('click', function() {
+            if (updating) return;
+            triggerUpdate();
+        });
+    }
+
+    function triggerUpdate() {
+        updating = true;
+        updateBtn.disabled = true;
+        updateBtn.querySelector('.updateBtnLabel').textContent = 'Updating...';
+        updateProgress.style.display = 'inline-flex';
+        updateProgressText.textContent = 'Starting update...';
+
+        fetch('/api/update-data', { method: 'POST' })
+            .then(function(resp) { return resp.json(); })
+            .then(function(data) {
+                if (!data.ok) {
+                    showToast(data.error || 'Update failed', 'error');
+                    resetUpdateBtn();
+                }
+            })
+            .catch(function() {
+                showToast('Failed to start update', 'error');
+                resetUpdateBtn();
+            });
+    }
+
+    function resetUpdateBtn() {
+        updating = false;
+        updateBtn.disabled = false;
+        updateBtn.querySelector('.updateBtnLabel').textContent = 'Update Data';
+        updateProgress.style.display = 'none';
+    }
+
+    // SocketIO update progress
+    var socket = null;
+    try {
+        socket = io({ transports: ['websocket', 'polling'] });
+    } catch(e) {}
+
+    if (socket) {
+        socket.on('update_progress', function(msg) {
+            var ev = msg.event;
+
+            if (ev === 'started') {
+                updateProgressText.textContent = 'Updating ' + msg.worker_count + ' sources...';
+
+            } else if (ev === 'worker_started') {
+                updateProgressText.textContent = '[' + msg.index + '/' + msg.total + '] ' + msg.worker + '...';
+
+            } else if (ev === 'worker_done') {
+                var detail = msg.stored > 0 ? ' (+ ' + msg.stored + ' new)' : ' (no new)';
+                updateProgressText.textContent = '[' + msg.index + '/' + msg.total + '] ' + msg.worker + detail;
+
+            } else if (ev === 'worker_error') {
+                updateProgressText.textContent = '[' + msg.index + '/' + msg.total + '] ' + msg.worker + ' error';
+
+            } else if (ev === 'completed') {
+                updateProgressText.textContent = 'Done! ' + msg.total_stored + ' new records from ' + msg.total_fetched + ' fetched';
+                showToast('Update complete: ' + msg.total_stored + ' new records stored', 'success');
+                resetUpdateBtn();
+                // Refresh current view
+                loadDateNews(dateInput ? dateInput.value : null);
+                timeline.loadTimeline();
+            }
+        });
+    }
+
+    // Check if an update is already running on page load
+    fetch('/api/update-data/status')
+        .then(function(resp) { return resp.json(); })
+        .then(function(data) {
+            if (data.ok && data.data.running) {
+                updating = true;
+                updateBtn.disabled = true;
+                updateBtn.querySelector('.updateBtnLabel').textContent = 'Updating...';
+                updateProgress.style.display = 'inline-flex';
+                updateProgressText.textContent = 'Update in progress...';
+            }
+        })
+        .catch(function() {});
+
     // Load initial date
-    loadDateNews(dateInput ? dateInput.value : new Date().toISOString().slice(0, 10));
+    initFilters();
 
     function loadDateNews(dateStr) {
         if (!dateStr) return;
@@ -139,12 +352,17 @@
 
         var asset = assetFilter ? assetFilter.value : 'both';
         var impact = impactFilter ? impactFilter.value : 'all';
-        var category = categoryFilter ? categoryFilter.value : 'all';
         var currency = currencyFilter ? currencyFilter.value : 'all';
 
-        var apiUrl = '/api/news/date?date=' + dateStr + '&asset=' + asset;
-        if (category === 'forex_factory') {
-            apiUrl += '&source=7';
+        var selectedSources = sourceMS ? sourceMS.getValues() : [];
+        var selectedCategories = categoryMS ? categoryMS.getValues() : [];
+
+        var ntz = window.NCTimezone;
+        var tzOffset = ntz ? ntz.getOffsetString() : '+00:00';
+
+        var apiUrl = '/api/news/date?date=' + dateStr + '&asset=' + asset + '&tz_offset=' + encodeURIComponent(tzOffset);
+        if (selectedSources.length > 0) {
+            apiUrl += '&source=' + selectedSources.join(',');
         }
 
         fetch(apiUrl)
@@ -162,9 +380,9 @@
                         allNews = allNews.filter(function(n) { return impacts.indexOf(n.impact_level) !== -1; });
                     }
 
-                    if (category !== 'all' && category !== 'forex_factory') {
+                    if (selectedCategories.length > 0) {
                         allNews = allNews.filter(function(n) {
-                            return n.category && n.category.name === category;
+                            return n.category && selectedCategories.indexOf(n.category.name) !== -1;
                         });
                     }
 
@@ -193,12 +411,12 @@
         var tz = window.NCTimezone ? window.NCTimezone.getTimezone() : 'UTC';
         var timeStr = item.published_at;
         try {
-            var d = new Date(item.published_at);
-            timeStr = d.toLocaleString('en-GB', {
-                timeZone: tz,
-                year: 'numeric', month: '2-digit', day: '2-digit',
-                hour: '2-digit', minute: '2-digit', hour12: false,
-            });
+            timeStr = window.NCTimezone
+                ? window.NCTimezone.formatDateTime(item.published_at)
+                : new Date(item.published_at).toLocaleString('en-US', {
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: 'numeric', minute: '2-digit', hour12: true,
+                });
         } catch(e) {}
 
         var assetScope = Array.isArray(item.asset_scope) ? item.asset_scope : [];
@@ -378,6 +596,20 @@
         var div = document.createElement('div');
         div.textContent = str;
         return div.innerHTML;
+    }
+
+    function showToast(msg) {
+        var c = document.getElementById('toastContainer');
+        if (!c) return;
+        var t = document.createElement('div');
+        t.className = 'nc-toast';
+        t.textContent = msg;
+        c.appendChild(t);
+        requestAnimationFrame(function() { t.classList.add('nc-toast-show'); });
+        setTimeout(function() {
+            t.classList.remove('nc-toast-show');
+            setTimeout(function() { t.remove(); }, 300);
+        }, 3000);
     }
 
 })();

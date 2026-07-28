@@ -188,8 +188,9 @@ class ForexFactoryWorker(BaseWorker):
                 timeout=30,
             )
             resp.raise_for_status()
-            all_items = self._parse_calendar_page(resp.text)
-            logger.info(f"[forex_factory] Fetched {len(all_items)} events")
+            raw_items = self._parse_calendar_page(resp.text)
+            all_items = self._dedup_events(raw_items)
+            logger.info(f"[forex_factory] Fetched {len(raw_items)} raw, {len(all_items)} after dedup")
         except requests.exceptions.RequestException as e:
             logger.error(f"[forex_factory] Fetch request failed: {e}")
         except Exception as e:
@@ -212,10 +213,11 @@ class ForexFactoryWorker(BaseWorker):
                         item for item in month_items
                         if item.published_at and start_date <= item.published_at <= end_date
                     ]
-                    all_items.extend(filtered)
+                    deduped = self._dedup_events(filtered)
+                    all_items.extend(deduped)
                     logger.info(
                         f"[forex_factory] Backfill {year}-{month:02d}: "
-                        f"{len(filtered)}/{len(month_items)} events"
+                        f"{len(deduped)}/{len(month_items)} events"
                     )
                 except requests.exceptions.RequestException as e:
                     logger.warning(
@@ -234,3 +236,18 @@ class ForexFactoryWorker(BaseWorker):
         except Exception as e:
             logger.error(f"[forex_factory] Backfill failed: {e}")
         return all_items
+
+    def _dedup_events(self, items):
+        seen = {}
+        result = []
+        for item in items:
+            title_lower = item.title.strip().lower()
+            date_key = item.published_at.strftime('%Y-%m-%d') if item.published_at else 'unknown'
+            dedup_key = f"{title_lower}|{date_key}"
+
+            if dedup_key in seen:
+                continue
+
+            seen[dedup_key] = True
+            result.append(item)
+        return result

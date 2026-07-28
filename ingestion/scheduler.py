@@ -50,7 +50,8 @@ def start_scheduler():
         AlphaVantageWorker(),
         GNewsWorker(),
         InvestingComWorker(),
-        ForexFactoryWorker(),
+        # ForexFactoryWorker disabled - ForexFactoryAPIWorker covers same data more reliably
+        # ForexFactoryWorker(),
         FederalReserveWorker(),
         TradingEconomicsWorker(),
         BLSWorker(),

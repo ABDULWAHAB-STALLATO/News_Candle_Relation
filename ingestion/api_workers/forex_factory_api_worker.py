@@ -100,7 +100,7 @@ class ForexFactoryAPIWorker(BaseWorker):
                     try:
                         pub_dt = datetime.fromisoformat(date_str)
                         if pub_dt.tzinfo:
-                            pub_dt = pub_dt.replace(tzinfo=None)
+                            pub_dt = pub_dt.astimezone(timezone.utc).replace(tzinfo=None)
                     except (ValueError, TypeError):
                         continue
 

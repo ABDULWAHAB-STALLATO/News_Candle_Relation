@@ -12,6 +12,7 @@ def compute_hash(title, content=None):
 
 
 def _normalize_title(title):
+    title = re.sub(r'^[A-Z]{3}:\s*', '', title)
     title = re.sub(r'[^\w\s]', '', title.lower())
     stopwords = {'the', 'a', 'an', 'is', 'was', 'for', 'in', 'on', 'at', 'to', 'of', 'and', 'or', 'but'}
     return ' '.join(w for w in title.split() if w not in stopwords)
@@ -48,17 +49,17 @@ def is_duplicate(title, content, source_id, source_guid, published_at, asset_sco
     fuzzy_title = _normalize_title(title)
     existing = execute_query(
         """SELECT id, title FROM news
-           WHERE ABS(TIMESTAMPDIFF(SECOND, published_at, :pub)) < 300
-             AND asset_scope = :asset
+           WHERE DATE(published_at) = DATE(:pub)
+             AND FIND_IN_SET(:asset, asset_scope) > 0
            ORDER BY ABS(TIMESTAMPDIFF(SECOND, published_at, :pub2))
-           LIMIT 5""",
+           LIMIT 20""",
         {'pub': published_at, 'pub2': published_at, 'asset': asset_scope}
     )
 
     for row in existing:
         existing_norm = _normalize_title(row['title'])
         similarity = _jaccard_similarity(fuzzy_title, existing_norm)
-        if similarity > 0.8:
+        if similarity > 0.7:
             logger.debug(f"Fuzzy duplicate ({similarity:.2f}): {title[:50]}")
             return True, row['id']
 
