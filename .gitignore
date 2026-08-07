@@ -1,0 +1,16 @@
+# Environment / secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Runtime
+logs/
+
+# Large/regenerated data (rebuild via "Update Data" from data/input)
+data/input/
+data/exports/
+data/_archive_exports/

@@ -86,7 +86,8 @@
     color: var(--dm-text);
 }
 
-[data-theme="dark"] .chart-toolbar .separator {
+[data-theme="dark"] .chart-toolbar .separator,
+[data-theme="dark"] #controls .separator {
     background: var(--dm-border);
 }
 

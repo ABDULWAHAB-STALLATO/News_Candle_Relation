@@ -30,3 +30,12 @@ class Config:
     SOCKETIO_ASYNC_MODE = os.getenv('SOCKETIO_ASYNC_MODE', 'threading')
 
     EXPORTS_DIR = os.path.join(os.path.dirname(__file__), 'data', 'exports')
+    INPUT_DIR = os.path.join(os.path.dirname(__file__), 'data', 'input')
+
+    # MT5 data is stored in broker/server time; this is the offset from UTC
+    # (e.g. 3 = broker clock is UTC+3). Intraday exports are converted to UTC.
+    BROKER_UTC_OFFSET = int(os.getenv('BROKER_UTC_OFFSET', 3))
+
+    # Cap small timeframe exports (1m, 5m, 15m) to the last N months to keep
+    # browser downloads small. 0 = full history.
+    SMALL_TF_MAX_MONTHS = int(os.getenv('SMALL_TF_MAX_MONTHS', 12))

@@ -6,7 +6,7 @@
     <title>Chart Terminal</title>
     <link rel="stylesheet" href="/static/styles.css">
     <link rel="stylesheet" href="/static/dark_mode.css">
-    <link rel="stylesheet" href="/static/chart_terminal/chart_styles.css">
+    <link rel="stylesheet" href="/static/chart_terminal/chart_styles.css?v=7">
     <script>
         (function(){try{var t=localStorage.getItem('kbt_theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
     </script>
@@ -14,91 +14,179 @@
         html, body { height: 100%; margin: 0; overflow: hidden; }
         body { display: flex; flex-direction: column; }
         #appTopBar { flex: 0 0 auto; }
-        #chartToolbar { flex: 0 0 auto; }
-        #ohlcInfo { flex: 0 0 auto; }
+        #controls { flex: 0 0 auto; }
+        .chart-terminal-layout { flex: 1 1 auto; display: flex; flex-direction: row; min-height: 0; overflow: hidden; }
+        .chart-main-panel { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
         #chartArea { flex: 1 1 0; position: relative; min-height: 0; overflow: hidden; }
         #chartContainer { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
     </style>
 </head>
-<body>
+<body class="flex-column overflow-hidden">
 
+    <!-- Top Bar -->
     <header id="appTopBar" class="appTopBar">
         <div class="appTopBrand">NC <span>Chart Terminal</span></div>
         <label class="appTimezoneControl" title="Display timezone">
             <span>Timezone</span>
             <select id="timezone">
-                <option value="UTC" selected>UTC</option>
+                <option value="Etc/GMT-3" selected>Broker (UTC+3)</option>
+                <option value="UTC">UTC</option>
                 <option value="America/New_York">New York</option>
+                <option value="America/Chicago">Chicago</option>
                 <option value="Europe/London">London</option>
+                <option value="Europe/Paris">Paris</option>
+                <option value="Asia/Dubai">Dubai</option>
                 <option value="Asia/Karachi">Asia/Karachi</option>
+                <option value="Asia/Kolkata">Mumbai</option>
+                <option value="Asia/Singapore">Singapore</option>
+                <option value="Asia/Shanghai">Shanghai</option>
                 <option value="Asia/Tokyo">Tokyo</option>
+                <option value="Asia/Seoul">Seoul</option>
+                <option value="Australia/Sydney">Sydney</option>
+                <option value="Pacific/Auckland">Auckland</option>
             </select>
         </label>
+        <button id="timeFormatToggle" class="appTimeFormatBtn" type="button" title="Toggle 12h/24h time format">12h</button>
         <div class="appTopSpacer"></div>
         <button id="appThemeToggle" class="dmToggle" type="button" aria-label="Toggle dark mode">
             <span class="dmToggleIcon sun">&#9728;</span>
             <span class="dmToggleIcon moon">&#9790;</span>
             <span class="dmToggleKnob"></span>
         </button>
-        <a href="/news" class="appNavBtn" title="Open News Terminal">Open News Terminal</a>
+        <a href="/news" class="appNavBtn" title="Open News Terminal">News Terminal</a>
     </header>
 
-    <div class="chart-toolbar" id="chartToolbar">
-        <label>Symbol</label>
-        <select id="symbolSelect">
-            <option value="gold" selected>Gold (XAU/USD)</option>
-            <option value="nasdaq">NASDAQ (US100)</option>
-        </select>
+    <!-- Toolbar -->
+    <div id="controls">
+        <div class="controlRow">
+            <label>Symbol</label>
+            <select id="symbolSelect">
+                <option value="gold" selected>Gold (XAU/USD)</option>
+                <option value="nq">NQ (NASDAQ-100)</option>
+            </select>
 
-        <label>Timeframe</label>
-        <select id="granularity">
-            <option value="1">1m</option>
-            <option value="5">5m</option>
-            <option value="15">15m</option>
-            <option value="30">30m</option>
-            <option value="60" selected>1h</option>
-            <option value="240">4h</option>
-            <option value="1440">Daily</option>
-        </select>
+            <label>Timeframe</label>
+            <select id="granularity">
+                <option value="1">1m</option>
+                <option value="5">5m</option>
+                <option value="15">15m</option>
+                <option value="30">30m</option>
+                <option value="60" selected>1h</option>
+                <option value="240">4h</option>
+                <option value="1440">1d</option>
+                <option value="10080">1w</option>
+                <option value="43800">1M</option>
+            </select>
 
-        <div class="separator"></div>
+            <div class="separator"></div>
 
-        <button id="refreshBtn" class="btn-secondary" title="Reload data">&#8635; Refresh</button>
-        <button id="markersToggleBtn" class="btn-primary" title="Toggle news markers on chart">News: ON</button>
+            <button id="updateChartBtn" class="btn-secondary" title="Rebuild exports from input CSVs">&#8593; Update Chart</button>
+            <button id="markersToggleBtn" class="btn-primary" title="Toggle news markers on chart">News: ON</button>
 
-        <div class="separator"></div>
+            <div class="separator"></div>
 
-        <button id="syncToggleBtn" class="btn-secondary sync-off" title="Toggle sync with News Terminal (press S)">
-            Sync: OFF
-        </button>
+            <button id="updateDataBtn" class="btn-primary" title="Export all data from input CSVs">&#8593; Update Data</button>
+
+            <div class="separator"></div>
+
+            <button id="syncToggleBtn" class="btn-secondary sync-off" title="Toggle sync with News Terminal (press S)">
+                Sync: OFF
+            </button>
+        </div>
     </div>
 
-    <div class="chart-ohlc-bar" id="ohlcInfo">
-        <span class="ohlc-muted">Hover chart for OHLC</span>
+    <!-- Main 2-Panel Layout -->
+    <div class="chart-terminal-layout">
+        <!-- LEFT: Chart -->
+        <div class="chart-main-panel">
+            <div class="chart-ohlc-bar" id="ohlcInfo">
+                <span class="ohlc-muted">Hover chart for OHLC</span>
+            </div>
+            <div id="chartArea">
+                <div id="chartContainer"></div>
+                <div class="chart-loading-overlay" id="chartLoading">Loading candles...</div>
+            </div>
+        </div>
+
+        <!-- RIGHT: News Detail Panel -->
+        <div class="chart-detail-panel" id="chartDetailPanel">
+            <div id="chartDetailEmpty">
+                <div class="detail-empty-icon">&#128200;</div>
+                <div class="detail-empty-title">Click on a candle to see news details</div>
+                <div class="detail-empty-text">Click any candle on the chart to view economic news and events during that period.</div>
+            </div>
+            <div id="chartDetailContent" style="display:none"></div>
+        </div>
     </div>
 
-    <div id="chartArea">
-        <div id="chartContainer"></div>
-        <div class="chart-loading-overlay" id="chartLoading">Loading candles...</div>
+    <!-- Update Chart Confirmation Modal -->
+    <div id="updateChartModal" class="nc-modal" style="display:none">
+        <div class="nc-modal-content">
+            <h3 class="nc-modal-title" id="updateChartTitle">Rebuild Chart Data</h3>
+            <p class="nc-modal-text" id="updateChartDesc"></p>
+            <p class="nc-modal-text nc-modal-warn">
+                Do you want to continue?
+            </p>
+            <div class="nc-modal-actions">
+                <button id="updateChartCancel" class="btn-secondary" type="button">Cancel</button>
+                <button id="updateChartConfirm" class="btn-primary" type="button">Proceed</button>
+            </div>
+        </div>
     </div>
 
+    <!-- Toast Container -->
     <div id="toastContainer"></div>
 
-    <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+    <!-- Scripts -->
+    <script>
+        window.NC_CONFIG = { brokerOffset: {{ broker_offset }} };
+    </script>
+    <script src="/static/chart_terminal/lightweight-charts.standalone.production.js?v=2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
     <script src="/static/shared/sync_manager.js"></script>
     <script src="/static/shared/timezone_utils.js"></script>
-    <script src="/static/chart_terminal/chart_app.js"></script>
+    <script src="/static/news_terminal/news_effects.js"></script>
+    <script src="/static/chart_terminal/chart_app.js?v=7"></script>
 
     <script>
     (function() {
-        document.getElementById('appThemeToggle')?.addEventListener('click', function() {
-            var html = document.documentElement;
-            var isDark = html.getAttribute('data-theme') === 'dark';
-            html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-            try { localStorage.setItem('kbt_theme', isDark ? 'light' : 'dark'); } catch(e) {}
-            if (window.NCChart && window.NCChart.loadCandles) window.NCChart.loadCandles();
-        });
+        var themeBtn = document.getElementById('appThemeToggle');
+        if (themeBtn) {
+            themeBtn.addEventListener('click', function() {
+                var html = document.documentElement;
+                var isDark = html.getAttribute('data-theme') === 'dark';
+                html.setAttribute('data-theme', isDark ? '' : 'dark');
+                try { localStorage.setItem('kbt_theme', isDark ? 'light' : 'dark'); } catch(e) {}
+            });
+        }
+
+        var timeFmtBtn = document.getElementById('timeFormatToggle');
+        if (timeFmtBtn) {
+            try {
+                var fmt = localStorage.getItem('nc_time_format');
+                var is12 = fmt !== '24';
+                timeFmtBtn.textContent = is12 ? '12h' : '24h';
+                timeFmtBtn.addEventListener('click', function() {
+                    var ntz = window.NCTimezone;
+                    if (!ntz) return;
+                    var new12 = !ntz.is12Hour();
+                    ntz.set12Hour(new12);
+                    timeFmtBtn.textContent = new12 ? '12h' : '24h';
+                });
+            } catch(e) {}
+        }
+
+        var tzSelect = document.getElementById('timezone');
+        if (tzSelect) {
+            try {
+                var saved = localStorage.getItem('nc_timezone');
+                if (saved) tzSelect.value = saved;
+            } catch(e) {}
+            tzSelect.addEventListener('change', function() {
+                try { localStorage.setItem('nc_timezone', tzSelect.value); } catch(e) {}
+                document.dispatchEvent(new CustomEvent('nctzchange', { detail: { timezone: tzSelect.value } }));
+            });
+        }
     })();
     </script>
 </body>
