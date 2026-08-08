@@ -57,6 +57,7 @@
         viewState: 'empty',
         detailNewsItem: null,
         calendarSelectedDate: null,
+        pendingGotoDate: null,
     };
 
     var highImpactMap = {};
@@ -266,33 +267,124 @@
         };
     }
 
-    function scrollToDate(dateStr) {
-        if (!chart || !series || !currentData.length) return;
-        var targetTs = Date.parse(dateStr + 'T00:00:00Z') / 1000;
-        var barIndex = -1;
+    function barBrokerDate(candle) {
+        if (typeof candle.time === 'string') return candle.time;
+        return toDateStr(toTs(candle.time), BROKER_OFFSET_HOURS);
+    }
+
+    function nearestBarIndexByTime(ts) {
+        var lo = 0;
+        var hi = currentData.length - 1;
+        while (lo < hi) {
+            var mid = (lo + hi) >> 1;
+            if (toTs(currentData[mid].time) < ts) lo = mid + 1; else hi = mid;
+        }
+        if (lo > 0) {
+            var prevDist = Math.abs(toTs(currentData[lo - 1].time) - ts);
+            var curDist = Math.abs(toTs(currentData[lo].time) - ts);
+            if (prevDist <= curDist) return lo - 1;
+        }
+        return lo;
+    }
+
+    function findBarIndexForDate(dateStr) {
+        if (!currentData.length) return -1;
         for (var i = 0; i < currentData.length; i++) {
-            var dStr = toDateStr(toTs(currentData[i].time), BROKER_OFFSET_HOURS);
-            if (dStr === dateStr) { barIndex = i; break; }
+            if (barBrokerDate(currentData[i]) === dateStr) return i;
         }
-        if (barIndex < 0) {
-            var best = 0;
-            var bestDist = Math.abs(toTs(currentData[0].time) - targetTs);
-            for (var i = 1; i < currentData.length; i++) {
-                var dist = Math.abs(toTs(currentData[i].time) - targetTs);
-                if (dist < bestDist) { bestDist = dist; best = i; }
-            }
-            barIndex = best;
+        return nearestBarIndexByTime(Date.parse(dateStr + 'T00:00:00Z') / 1000);
+    }
+
+    function defaultHalfWidth() {
+        switch (state.granularity) {
+            case 1: return 720;
+            case 5: return 300;
+            case 15: return 400;
+            case 30: return 300;
+            case 60: return 360;
+            case 240: return 240;
+            case 1440: return 60;
+            case 10080: return 30;
+            case 43800: return 24;
+            default: return 200;
         }
-        if (barIndex >= 0) {
-            var visibleRange = chart.timeScale().getVisibleLogicalRange();
-            if (visibleRange) {
-                var halfWidth = (visibleRange.to - visibleRange.from) / 2;
-                chart.timeScale().setVisibleLogicalRange({
-                    from: barIndex - halfWidth,
-                    to: barIndex + halfWidth,
-                });
-            }
+    }
+
+    function gotoDate(dateStr, opts) {
+        opts = opts || {};
+        if (!chart || !series || !currentData.length) {
+            state.pendingGotoDate = dateStr || null;
+            return false;
         }
+        var barIndex = findBarIndexForDate(dateStr);
+        if (barIndex < 0) return false;
+
+        var halfWidth = defaultHalfWidth();
+        var vr = null;
+        try { vr = chart.timeScale().getVisibleLogicalRange(); } catch (e) {}
+        if (vr && isFinite(vr.from) && isFinite(vr.to)) {
+            var curHalf = (vr.to - vr.from) / 2;
+            if (curHalf >= 8 && curHalf <= halfWidth * 3) halfWidth = curHalf;
+        }
+        chart.timeScale().setVisibleLogicalRange({
+            from: barIndex - halfWidth,
+            to: barIndex + halfWidth,
+        });
+
+        var candle = currentData[barIndex];
+        selectedCandle = {
+            time: candle.time,
+            open: candle.open,
+            high: candle.high,
+            low: candle.low,
+            close: candle.close,
+        };
+        updateOHLC(selectedCandle, { selected: true });
+        updateSelectedMarker();
+        fetchNewsForCandle(selectedCandle);
+
+        var matchedDate = barBrokerDate(candle);
+        var input = document.getElementById('chartDateJump');
+        if (input) input.value = matchedDate;
+        if (opts.syncCalendar !== false && chartTimeline) {
+            chartTimeline.goToDate(matchedDate);
+        }
+        state.pendingGotoDate = null;
+        return true;
+    }
+
+    function scrollToDate(dateStr) {
+        gotoDate(dateStr, { syncCalendar: false });
+    }
+
+    function stepDate(delta) {
+        var input = document.getElementById('chartDateJump');
+        var baseStr = input && input.value;
+        if (!baseStr && currentData.length) {
+            baseStr = barBrokerDate(currentData[currentData.length - 1]);
+        }
+        if (!baseStr) return;
+        var d = new Date(baseStr + 'T00:00:00Z');
+        d.setUTCDate(d.getUTCDate() + delta);
+        gotoDate(d.toISOString().slice(0, 10));
+    }
+
+    function setupDateJumpBounds() {
+        var input = document.getElementById('chartDateJump');
+        if (!input || !currentData.length) return;
+        input.min = barBrokerDate(currentData[0]);
+        input.max = barBrokerDate(currentData[currentData.length - 1]);
+    }
+
+    function syncDateInputFromViewport() {
+        var input = document.getElementById('chartDateJump');
+        if (!input || document.activeElement === input || !currentData.length) return;
+        var vr = null;
+        try { vr = chart.timeScale().getVisibleRange(); } catch (e) {}
+        if (!vr) return;
+        var midTs = (toTs(vr.from) + toTs(vr.to)) / 2;
+        var dStr = barBrokerDate(currentData[nearestBarIndexByTime(midTs)]);
+        if (dStr !== input.value) input.value = dStr;
     }
 
     function loadCalendarNews(dateStr) {
@@ -615,6 +707,14 @@
         }
 
         try {
+            chart.timeScale().subscribeVisibleLogicalRangeChange(function() {
+                syncDateInputFromViewport();
+            });
+        } catch (e) {
+            console.warn('subscribeVisibleLogicalRangeChange not available:', e);
+        }
+
+        try {
             var ro = new ResizeObserver(function() {
                 if (chart) {
                     var cw = container.clientWidth;
@@ -760,6 +860,12 @@
                     refreshTimeScale();
                 }
                 hideLoading();
+                setupDateJumpBounds();
+                if (state.pendingGotoDate) {
+                    var d = state.pendingGotoDate;
+                    state.pendingGotoDate = null;
+                    gotoDate(d);
+                }
                 if (state.newsEnabled) loadNewsMarkers();
             })
             .catch(function(err) {
@@ -1234,6 +1340,24 @@
                 resetDetailState();
                 loadCandles();
             });
+        }
+
+        var dateJumpInput = document.getElementById('chartDateJump');
+        if (dateJumpInput) {
+            dateJumpInput.addEventListener('change', function() {
+                if (!dateJumpInput.value) return;
+                if (!gotoDate(dateJumpInput.value)) {
+                    showToast('No data available for ' + dateJumpInput.value, 'error');
+                }
+            });
+        }
+        var dateJumpPrev = document.getElementById('dateJumpPrev');
+        if (dateJumpPrev) {
+            dateJumpPrev.addEventListener('click', function() { stepDate(-1); });
+        }
+        var dateJumpNext = document.getElementById('dateJumpNext');
+        if (dateJumpNext) {
+            dateJumpNext.addEventListener('click', function() { stepDate(1); });
         }
 
         if (markersBtn) {

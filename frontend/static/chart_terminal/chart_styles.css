@@ -44,6 +44,23 @@
     flex-shrink: 0;
 }
 
+.nc-date-jump {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.nc-date-jump input[type="date"] {
+    padding: 5px 8px;
+    font-size: 12px;
+}
+
+.nc-date-jump .btn-icon {
+    padding: 4px 7px;
+    font-size: 18px;
+    line-height: 1;
+}
+
 .chart-ohlc-bar {
     display: flex;
     align-items: center;

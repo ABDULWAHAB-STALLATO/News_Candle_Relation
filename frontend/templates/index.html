@@ -6,7 +6,7 @@
     <title>Chart Terminal</title>
     <link rel="stylesheet" href="/static/styles.css">
     <link rel="stylesheet" href="/static/dark_mode.css">
-    <link rel="stylesheet" href="/static/chart_terminal/chart_styles.css?v=10">
+    <link rel="stylesheet" href="/static/chart_terminal/chart_styles.css?v=11">
     <script>
         (function(){try{var t=localStorage.getItem('kbt_theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
     </script>
@@ -78,6 +78,13 @@
                 <option value="10080">1w</option>
                 <option value="43800">1M</option>
             </select>
+
+            <label>Date</label>
+            <div class="nc-date-jump" title="Jump to a specific date">
+                <button id="dateJumpPrev" class="btn-icon" type="button" title="Previous day">&lsaquo;</button>
+                <input type="date" id="chartDateJump">
+                <button id="dateJumpNext" class="btn-icon" type="button" title="Next day">&rsaquo;</button>
+            </div>
 
             <label>Appearance</label>
             <select id="appearanceSelect" title="Chart appearance theme">
@@ -208,7 +215,7 @@
     <script src="/static/shared/timezone_utils.js"></script>
     <script src="/static/news_terminal/news_effects.js"></script>
     <script src="/static/news_terminal/news_timeline.js?v=3"></script>
-    <script src="/static/chart_terminal/chart_app.js?v=17"></script>
+    <script src="/static/chart_terminal/chart_app.js?v=18"></script>
 
     <script>
     (function() {
