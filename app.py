@@ -62,6 +62,15 @@ def create_app():
     except Exception as e:
         logger.warning(f"Scheduler failed to start: {e}")
 
+    @app.after_request
+    def no_cache_html(response):
+        ct = response.headers.get('Content-Type', '')
+        if ct.startswith('text/html'):
+            response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+            response.headers['Pragma'] = 'no-cache'
+            response.headers['Expires'] = '0'
+        return response
+
     @app.route('/')
     def index():
         return render_template('news.html')

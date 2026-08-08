@@ -85,7 +85,7 @@ def check_database():
 
 def init_database(apply_partitions=True):
     schema_path = os.path.join(os.path.dirname(__file__), 'database', 'schema.sql')
-    partition_path = os.path.join(os.path.dirname(__file__), 'database', 'migrations', '001_add_partitions.sql')
+    migrations_dir = os.path.join(os.path.dirname(__file__), 'database', 'migrations')
 
     print(f"Connecting to MySQL at {Config.DB_HOST}:{Config.DB_PORT}...")
 
@@ -96,13 +96,19 @@ def init_database(apply_partitions=True):
     run_sql_file(conn, schema_path)
     print("Schema applied successfully.")
 
-    if apply_partitions and os.path.exists(partition_path):
-        print(f"Applying partitions from {partition_path}...")
-        try:
-            run_sql_file(conn, partition_path)
-            print("Partitions applied successfully.")
-        except Exception as e:
-            print(f"Partition warning (may already exist): {e}")
+    if os.path.isdir(migrations_dir):
+        for fname in sorted(os.listdir(migrations_dir)):
+            if not fname.endswith('.sql'):
+                continue
+            if not apply_partitions and 'partition' in fname:
+                continue
+            fpath = os.path.join(migrations_dir, fname)
+            print(f"Applying migration {fname}...")
+            try:
+                run_sql_file(conn, fpath)
+                print(f"  {fname} applied.")
+            except Exception as e:
+                print(f"  {fname} warning (may already exist): {e}")
 
     conn.close()
     print(f"\nDatabase '{Config.DB_NAME}' is ready.")

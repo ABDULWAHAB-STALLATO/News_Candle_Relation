@@ -6,8 +6,8 @@
     <title>News Terminal</title>
     <link rel="stylesheet" href="/static/styles.css">
     <link rel="stylesheet" href="/static/dark_mode.css">
-    <link rel="stylesheet" href="/static/news_terminal/news_styles.css?v=2">
-    <link rel="stylesheet" href="/static/news_terminal/economic_cards.css?v=2">
+    <link rel="stylesheet" href="/static/news_terminal/news_styles.css?v=3">
+    <link rel="stylesheet" href="/static/news_terminal/economic_cards.css?v=3">
     <script>
         (function(){try{var t=localStorage.getItem('kbt_theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
     </script>
@@ -132,10 +132,6 @@
                 &#128197; Calendar Only
             </button>
 
-            <button id="syncToggleBtn" class="btn-secondary sync-off" title="Toggle sync with Chart Terminal (press S)">
-                Sync: OFF
-            </button>
-
             <button id="exportNewsBtn" class="btn-secondary">Export CSV</button>
         </div>
     </div>
@@ -192,14 +188,11 @@
     <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
     <script src="/static/shared/nc_multiselect.js"></script>
-    <script src="/static/shared/sync_manager.js"></script>
     <script src="/static/shared/timezone_utils.js"></script>
     <script src="/static/news_terminal/news_effects.js"></script>
-    <script src="/static/news_terminal/news_sync.js"></script>
     <script src="/static/news_terminal/news_feed.js"></script>
-    <script src="/static/news_terminal/news_timeline.js"></script>
-    <script src="/static/news_terminal/news_hover.js"></script>
+    <script src="/static/news_terminal/news_timeline.js?v=3"></script>
     <script src="/static/news_terminal/news_search.js"></script>
-    <script src="/static/news_terminal/news_app.js"></script>
+    <script src="/static/news_terminal/news_app.js?v=3"></script>
 </body>
 </html>

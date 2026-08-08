@@ -6,7 +6,7 @@
     <title>Chart Terminal</title>
     <link rel="stylesheet" href="/static/styles.css">
     <link rel="stylesheet" href="/static/dark_mode.css">
-    <link rel="stylesheet" href="/static/chart_terminal/chart_styles.css?v=7">
+    <link rel="stylesheet" href="/static/chart_terminal/chart_styles.css?v=10">
     <script>
         (function(){try{var t=localStorage.getItem('kbt_theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
     </script>
@@ -47,6 +47,7 @@
             </select>
         </label>
         <button id="timeFormatToggle" class="appTimeFormatBtn" type="button" title="Toggle 12h/24h time format">12h</button>
+        <button id="calendarToggleBtn" class="appTimeFormatBtn" type="button" title="Toggle the calendar panel">Calendar: ON</button>
         <div class="appTopSpacer"></div>
         <button id="appThemeToggle" class="dmToggle" type="button" aria-label="Toggle dark mode">
             <span class="dmToggleIcon sun">&#9728;</span>
@@ -78,26 +79,86 @@
                 <option value="43800">1M</option>
             </select>
 
+            <label>Appearance</label>
+            <select id="appearanceSelect" title="Chart appearance theme">
+                <option value="__default__" selected>Default</option>
+            </select>
+
+            <div class="separator"></div>
+
+            <label>Impact</label>
+            <select id="chartImpactFilter" title="Filter news by impact level">
+                <option value="all" selected>All</option>
+                <option value="high">High Only</option>
+                <option value="high,medium">High + Medium</option>
+            </select>
+
+            <label>Category</label>
+            <div class="nc-multiselect" id="chartCategoryFilter">
+                <button class="nc-multiselect-trigger" type="button">
+                    <span class="nc-multiselect-label">All Events</span>
+                    <span class="nc-multiselect-arrow">&#9662;</span>
+                </button>
+                <div class="nc-multiselect-dropdown" style="display:none">
+                    <input type="text" class="nc-multiselect-search" placeholder="Search categories...">
+                    <div class="nc-multiselect-options"></div>
+                    <div class="nc-multiselect-actions">
+                        <button type="button" class="nc-ms-action" data-action="selectall">All</button>
+                        <button type="button" class="nc-ms-action" data-action="clear">Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <label>Source</label>
+            <div class="nc-multiselect" id="chartSourceFilter">
+                <button class="nc-multiselect-trigger" type="button">
+                    <span class="nc-multiselect-label">All Sources</span>
+                    <span class="nc-multiselect-arrow">&#9662;</span>
+                </button>
+                <div class="nc-multiselect-dropdown" style="display:none">
+                    <input type="text" class="nc-multiselect-search" placeholder="Search sources...">
+                    <div class="nc-multiselect-options"></div>
+                    <div class="nc-multiselect-actions">
+                        <button type="button" class="nc-ms-action" data-action="selectall">All</button>
+                        <button type="button" class="nc-ms-action" data-action="clear">Clear</button>
+                    </div>
+                </div>
+            </div>
+
             <div class="separator"></div>
 
             <button id="updateChartBtn" class="btn-secondary" title="Rebuild exports from input CSVs">&#8593; Update Chart</button>
-            <button id="markersToggleBtn" class="btn-primary" title="Toggle news markers on chart">News: ON</button>
+            <button id="markersToggleBtn" class="btn-primary" title="Toggle news detail panel and markers on chart">News: ON</button>
 
             <div class="separator"></div>
 
             <button id="updateDataBtn" class="btn-primary" title="Export all data from input CSVs">&#8593; Update Data</button>
-
-            <div class="separator"></div>
-
-            <button id="syncToggleBtn" class="btn-secondary sync-off" title="Toggle sync with News Terminal (press S)">
-                Sync: OFF
-            </button>
         </div>
     </div>
 
-    <!-- Main 2-Panel Layout -->
+    <!-- Main 3-Panel Layout -->
     <div class="chart-terminal-layout">
-        <!-- LEFT: Chart -->
+        <!-- LEFT: Calendar -->
+        <div class="chart-calendar-panel" id="chartCalendarPanel">
+            <div class="timeline-header">
+                <button id="timelinePrevMonth" class="btn-icon">&laquo;</button>
+                <span id="timelineMonthLabel">July 2026</span>
+                <button id="timelineNextMonth" class="btn-icon">&raquo;</button>
+            </div>
+            <div class="timeline-calendar" id="timelineCalendar"></div>
+            <div class="timeline-legend">
+                <span class="legend-item"><span class="legend-dot legend-low"></span> Low</span>
+                <span class="legend-item"><span class="legend-dot legend-medium"></span> Medium</span>
+                <span class="legend-item"><span class="legend-dot legend-high"></span> High</span>
+            </div>
+            <div class="timeline-stats" id="timelineStats"></div>
+            <div class="chart-calendar-news" id="chartCalendarNews">
+                <div class="calendar-news-header" id="calendarNewsHeader">Select a day to see its news</div>
+                <div class="calendar-news-list" id="calendarNewsList"></div>
+            </div>
+        </div>
+
+        <!-- CENTER: Chart -->
         <div class="chart-main-panel">
             <div class="chart-ohlc-bar" id="ohlcInfo">
                 <span class="ohlc-muted">Hover chart for OHLC</span>
@@ -143,10 +204,11 @@
     </script>
     <script src="/static/chart_terminal/lightweight-charts.standalone.production.js?v=2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
-    <script src="/static/shared/sync_manager.js"></script>
+    <script src="/static/shared/nc_multiselect.js"></script>
     <script src="/static/shared/timezone_utils.js"></script>
     <script src="/static/news_terminal/news_effects.js"></script>
-    <script src="/static/chart_terminal/chart_app.js?v=7"></script>
+    <script src="/static/news_terminal/news_timeline.js?v=3"></script>
+    <script src="/static/chart_terminal/chart_app.js?v=17"></script>
 
     <script>
     (function() {

@@ -102,6 +102,10 @@ CREATE TABLE IF NOT EXISTS news (
     content_hash    CHAR(64) NOT NULL,
     dedup_group_id  BIGINT UNSIGNED DEFAULT NULL,
 
+    actual_value    VARCHAR(30) DEFAULT NULL,
+    forecast_value  VARCHAR(30) DEFAULT NULL,
+    previous_value  VARCHAR(30) DEFAULT NULL,
+
     confidence      DECIMAL(3,2) DEFAULT 1.00,
     is_backfilled   TINYINT(1) DEFAULT 0,
 

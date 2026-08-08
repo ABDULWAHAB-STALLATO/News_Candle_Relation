@@ -3,7 +3,7 @@ import logging
 import requests
 from abc import ABC, abstractmethod
 from datetime import datetime
-from models.news import insert_news
+from models.news import insert_news, update_news_values, extract_values
 from models.source import get_id_by_name, update_last_fetched
 from classification.classifier import classify_news
 from dedup.dedup_engine import is_duplicate
@@ -86,6 +86,7 @@ class BaseWorker(ABC):
 
     def process_items(self, items, is_backfilled=False):
         stored = 0
+        updated = 0
         for item in items:
             try:
                 if not item.title or not item.published_at:
@@ -97,6 +98,11 @@ class BaseWorker(ABC):
                     item.source_guid, item.published_at, asset_str
                 )
                 if dup:
+                    if existing_id:
+                        actual, forecast, previous = extract_values(item.to_dict())
+                        if actual or forecast or previous:
+                            update_news_values(existing_id, actual, forecast, previous)
+                            updated += 1
                     continue
 
                 classification = classify_news(
@@ -110,9 +116,10 @@ class BaseWorker(ABC):
                 logger.error(f"[{self.name}] Error processing item: {e}")
                 continue
 
-        if stored > 0:
+        if stored > 0 or updated > 0:
             update_last_fetched(self.source_id)
 
+        logger.info(f"[{self.name}] Stored {stored}, updated {updated}")
         return stored
 
     def run(self):

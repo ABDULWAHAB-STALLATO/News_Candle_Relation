@@ -146,6 +146,7 @@ class ForexFactoryAPIWorker(BaseWorker):
 
     def process_items(self, items, is_backfilled=False):
         stored = 0
+        updated = 0
         for item in items:
             try:
                 if not item.title or not item.published_at:
@@ -160,6 +161,12 @@ class ForexFactoryAPIWorker(BaseWorker):
                     item.source_guid, item.published_at, asset_str
                 )
                 if dup:
+                    if existing_id:
+                        from models.news import extract_values, update_news_values
+                        actual, forecast, previous = extract_values(item.to_dict())
+                        if actual or forecast or previous:
+                            update_news_values(existing_id, actual, forecast, previous)
+                            updated += 1
                     continue
 
                 classification = {
@@ -177,10 +184,11 @@ class ForexFactoryAPIWorker(BaseWorker):
                 logger.error(f'[forex_factory_api] Error processing item: {e}')
                 continue
 
-        if stored > 0:
+        if stored > 0 or updated > 0:
             from models.source import update_last_fetched
             update_last_fetched(self.source_id)
 
+        logger.info(f'[forex_factory_api] Stored {stored}, updated {updated}')
         return stored
 
     def backfill(self, start_date, end_date):

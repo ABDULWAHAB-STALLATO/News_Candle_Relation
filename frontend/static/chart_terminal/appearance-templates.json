@@ -1,0 +1,12 @@
+{
+  "templates": [
+    {"name": "LightBlack/White", "data": {"bg": "#ffffff", "bull": "#ffffff", "bear": "#000000", "bullBorder": "#000000", "bearBorder": "#000000", "priceLine": "#0000ff", "text": "#000000", "grid": "off"}},
+    {"name": "LightBlue/Red", "data": {"bg": "#ffffff", "bull": "#2563eb", "bear": "#ef4444", "bullBorder": "#000000", "bearBorder": "#000000", "priceLine": "#22c55e", "text": "#000000", "grid": "off"}},
+    {"name": "DarkBlue/Red", "data": {"bg": "#000000", "bull": "#2563eb", "bear": "#ef4444", "bullBorder": "#2563eb", "bearBorder": "#ef4444", "priceLine": "#22c55e", "text": "#ffffff", "grid": "off"}},
+    {"name": "DarkPurple", "data": {"bg": "#0d0a19", "bull": "#ffffff", "bear": "#7b6ea0", "bullBorder": "#ffffff", "bearBorder": "#8b72e8", "priceLine": "#34d399", "text": "#e8e0f5", "grid": "off"}}
+  ],
+  "disabled": [
+    {"name": "abd dark", "data": {"bg": "#000000", "bull": "#089981", "bear": "#f23645", "bullBorder": "#089981", "bearBorder": "#f23645", "priceLine": "#f4ed15", "text": "#ffffff", "grid": "off"}},
+    {"name": "abd final", "data": {"bg": "#000000", "bull": "#089981", "bear": "#f23645", "bullBorder": "#089981", "bearBorder": "#f23645", "priceLine": "#f4ed15", "text": "#ffffff", "grid": "off"}}
+  ]
+}

@@ -12,9 +12,22 @@ window.NewsTimeline = class NewsTimeline {
 
         this.onDayClick = null;
         this._daysData = {};
+        this.selectedDate = null;
+        this._filtersProvider = null;
 
         this._initNavigation();
         this.loadTimeline();
+    }
+
+    setFiltersProvider(fn) {
+        this._filtersProvider = fn || null;
+    }
+
+    _getFilters() {
+        if (this._filtersProvider) {
+            try { return this._filtersProvider() || {}; } catch (e) {}
+        }
+        return {};
     }
 
     _initNavigation() {
@@ -36,30 +49,27 @@ window.NewsTimeline = class NewsTimeline {
         var parts = dateStr.split('-');
         this.currentYear = parseInt(parts[0]);
         this.currentMonth = parseInt(parts[1]);
+        this.selectedDate = dateStr;
         this.loadTimeline();
-        // Highlight the selected day
-        var day = parseInt(parts[2]);
-        setTimeout(() => {
-            this.calendarEl.querySelectorAll('.cal-cell[data-day]').forEach(cell => {
-                cell.classList.toggle('cal-selected', parseInt(cell.dataset.day) === day);
-            });
-        }, 500);
     }
 
     async loadTimeline() {
-        const asset = document.getElementById('newsAssetFilter')?.value || 'both';
-        const currency = document.getElementById('newsCurrencyFilter')?.value || 'all';
-        const impact = document.getElementById('newsImpactFilter')?.value || 'all';
-        const category = document.getElementById('newsCategoryFilter')?.value || 'all';
+        const filters = this._getFilters();
+        const asset = filters.asset || 'both';
+        const currency = filters.currency || 'all';
+        const impact = filters.impact || 'all';
+        const categories = (filters.categories || []).join(',');
+        const sources = (filters.sources || []).join(',');
 
         this.monthLabelEl.textContent = new Date(this.currentYear, this.currentMonth - 1).toLocaleString('en-GB', {
             month: 'long', year: 'numeric'
         });
 
         let url = `/api/news/timeline/${this.currentYear}/${this.currentMonth}?asset=${asset}`;
-        if (currency !== 'all') url += `&currency=${currency}`;
-        if (impact !== 'all') url += `&impact=${impact}`;
-        if (category === 'forex_factory') url += `&source=7`;
+        if (currency !== 'all') url += `&currency=${encodeURIComponent(currency)}`;
+        if (impact !== 'all') url += `&impact=${encodeURIComponent(impact)}`;
+        if (categories) url += `&category=${encodeURIComponent(categories)}`;
+        if (sources) url += `&source=${encodeURIComponent(sources)}`;
 
         try {
             const resp = await fetch(url);
@@ -105,7 +115,10 @@ window.NewsTimeline = class NewsTimeline {
                              this.currentMonth === new Date().getMonth() + 1 &&
                              this.currentYear === new Date().getFullYear());
 
-            html += `<div class="cal-cell ${heatClass} ${isToday ? 'cal-today' : ''}" data-day="${day}">
+            const dateStr = `${this.currentYear}-${String(this.currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const isSelected = this.selectedDate === dateStr;
+
+            html += `<div class="cal-cell ${heatClass} ${isToday ? 'cal-today' : ''} ${isSelected ? 'cal-selected' : ''}" data-day="${day}">
                 <div class="cal-day">${day}</div>
                 ${total > 0 ? `<div class="cal-count">${total}</div>` : ''}
                 ${high > 0 ? `<div class="cal-high">${high}!</div>` : ''}
@@ -119,6 +132,7 @@ window.NewsTimeline = class NewsTimeline {
             cell.addEventListener('click', () => {
                 const day = parseInt(cell.dataset.day);
                 const dateStr = `${this.currentYear}-${String(this.currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                this.selectedDate = dateStr;
                 if (this.onDayClick) this.onDayClick(dateStr);
 
                 this.calendarEl.querySelectorAll('.cal-cell').forEach(c => c.classList.remove('cal-selected'));

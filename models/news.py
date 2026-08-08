@@ -9,6 +9,30 @@ def compute_content_hash(title, content=None):
     return hashlib.sha256(normalized.encode('utf-8')).hexdigest()
 
 
+def extract_values(item):
+    meta = item.get('raw_metadata') or {}
+    actual = meta.get('actual') or meta.get('value') or ''
+    forecast = meta.get('forecast') or ''
+    previous = meta.get('previous') or ''
+    return str(actual)[:30], str(forecast)[:30], str(previous)[:30]
+
+
+def update_news_values(news_id, actual=None, forecast=None, previous=None):
+    sql = """
+        UPDATE news SET
+            actual_value = COALESCE(NULLIF(:actual, ''), actual_value),
+            forecast_value = COALESCE(NULLIF(:forecast, ''), forecast_value),
+            previous_value = COALESCE(NULLIF(:previous, ''), previous_value)
+        WHERE id = :id
+    """
+    return execute_query(sql, {
+        'id': news_id,
+        'actual': (actual or '')[:30],
+        'forecast': (forecast or '')[:30],
+        'previous': (previous or '')[:30],
+    }, fetch=False)
+
+
 def insert_news(item, classification, source_id, is_backfilled=False):
     content_hash = compute_content_hash(item.get('title'), item.get('content'))
 
@@ -20,17 +44,25 @@ def insert_news(item, classification, source_id, is_backfilled=False):
         )
         category_id = cat_row[0]['id'] if cat_row else 22  # 22 = 'Other'
 
+    actual_value, forecast_value, previous_value = extract_values(item)
+
     sql = """
         INSERT INTO news (
             title, content, summary, published_at, category_id, impact_level,
             asset_scope, source_id, source_url, source_guid,
-            content_hash, confidence, is_backfilled
+            content_hash, actual_value, forecast_value, previous_value,
+            confidence, is_backfilled
         ) VALUES (
             :title, :content, :summary, :published_at, :category_id, :impact_level,
             :asset_scope, :source_id, :source_url, :source_guid,
-            :content_hash, :confidence, :is_backfilled
+            :content_hash, :actual_value, :forecast_value, :previous_value,
+            :confidence, :is_backfilled
         )
-        ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)
+        ON DUPLICATE KEY UPDATE
+            actual_value = COALESCE(NULLIF(:actual_value, ''), actual_value),
+            forecast_value = COALESCE(NULLIF(:forecast_value, ''), forecast_value),
+            previous_value = COALESCE(NULLIF(:previous_value, ''), previous_value),
+            id = LAST_INSERT_ID(id)
     """
 
     asset_list = classification.get('asset_scope', ['gold', 'nasdaq'])
@@ -48,6 +80,9 @@ def insert_news(item, classification, source_id, is_backfilled=False):
         'source_url': item.get('source_url'),
         'source_guid': item.get('source_guid'),
         'content_hash': content_hash,
+        'actual_value': actual_value,
+        'forecast_value': forecast_value,
+        'previous_value': previous_value,
         'confidence': classification.get('confidence', 1.0),
         'is_backfilled': 1 if is_backfilled else 0,
     }
@@ -55,7 +90,7 @@ def insert_news(item, classification, source_id, is_backfilled=False):
     return execute_query(sql, params, fetch=False)
 
 
-def get_news_by_time_range(start, end, asset, impact=None, limit=50, source_id=None, source_ids=None):
+def get_news_by_time_range(start, end, asset, impact=None, limit=50, source_id=None, source_ids=None, category=None):
     conditions = [
         "n.published_at >= :start",
         "n.published_at <= :end",
@@ -78,6 +113,14 @@ def get_news_by_time_range(start, end, asset, impact=None, limit=50, source_id=N
         conditions.append(f"n.impact_level IN ({placeholders})")
         for i, imp in enumerate(impacts):
             params[f'imp{i}'] = imp
+
+    if category:
+        cats = [c.strip() for c in category.split(',') if c.strip()]
+        if cats:
+            placeholders = ','.join(f":cat{i}" for i in range(len(cats)))
+            conditions.append(f"nc.name IN ({placeholders})")
+            for i, cat in enumerate(cats):
+                params[f'cat{i}'] = cat
 
     where = ' AND '.join(conditions)
 
@@ -235,7 +278,7 @@ def search_news(query_str, asset=None, date_from=None, date_to=None,
     }
 
 
-def get_timeline(year, month, asset=None, source_id=None, currency=None, impact=None):
+def get_timeline(year, month, asset=None, source_id=None, source_ids=None, currency=None, impact=None, category=None):
     conditions = [
         "YEAR(n.published_date) = :year",
         "MONTH(n.published_date) = :month",
@@ -246,7 +289,12 @@ def get_timeline(year, month, asset=None, source_id=None, currency=None, impact=
         conditions.append("FIND_IN_SET(:asset, n.asset_scope) > 0")
         params['asset'] = asset
 
-    if source_id:
+    if source_ids:
+        placeholders = ','.join(f":sid{i}" for i in range(len(source_ids)))
+        conditions.append(f"n.source_id IN ({placeholders})")
+        for i, sid in enumerate(source_ids):
+            params[f'sid{i}'] = sid
+    elif source_id:
         conditions.append("n.source_id = :source_id")
         params['source_id'] = source_id
 
@@ -261,6 +309,14 @@ def get_timeline(year, month, asset=None, source_id=None, currency=None, impact=
         for i, imp in enumerate(impacts):
             params[f'imp{i}'] = imp
 
+    if category:
+        cats = [c.strip() for c in category.split(',') if c.strip()]
+        if cats:
+            placeholders = ','.join(f":cat{i}" for i in range(len(cats)))
+            conditions.append(f"nc.name IN ({placeholders})")
+            for i, cat in enumerate(cats):
+                params[f'cat{i}'] = cat
+
     where = ' AND '.join(conditions)
 
     sql = f"""
@@ -269,6 +325,7 @@ def get_timeline(year, month, asset=None, source_id=None, currency=None, impact=
             COUNT(*) AS total,
             SUM(CASE WHEN n.impact_level = 'high' THEN 1 ELSE 0 END) AS high_impact
         FROM news n
+        JOIN news_categories nc ON nc.id = n.category_id
         WHERE {where}
         GROUP BY DAY(n.published_date)
         ORDER BY day_num ASC
@@ -293,23 +350,61 @@ def get_timeline(year, month, asset=None, source_id=None, currency=None, impact=
     }
 
 
-def get_news_markers(symbol, timeframe, start_time, end_time):
+def get_news_markers(symbol, timeframe, start_time, end_time, impact=None, category=None, source=None):
     asset = 'gold' if symbol in ('gold', 'xauusd') else 'nasdaq'
 
-    sql = """
+    conditions = [
+        "n.published_at >= FROM_UNIXTIME(:start)",
+        "n.published_at <= FROM_UNIXTIME(:end)",
+        "FIND_IN_SET(:asset, n.asset_scope) > 0",
+    ]
+    params = {'start': start_time, 'end': end_time, 'asset': asset}
+
+    if impact:
+        impacts = [i.strip() for i in impact.split(',') if i.strip()]
+        if impacts:
+            placeholders = ','.join(f":imp{i}" for i in range(len(impacts)))
+            conditions.append(f"n.impact_level IN ({placeholders})")
+            for i, imp in enumerate(impacts):
+                params[f'imp{i}'] = imp
+
+    if category:
+        cats = [c.strip() for c in category.split(',') if c.strip()]
+        if cats:
+            placeholders = ','.join(f":cat{i}" for i in range(len(cats)))
+            conditions.append(f"nc.name IN ({placeholders})")
+            for i, cat in enumerate(cats):
+                params[f'cat{i}'] = cat
+
+    if source:
+        parts = [s.strip() for s in source.split(',') if s.strip()]
+        try:
+            ids = [int(s) for s in parts]
+            if ids:
+                placeholders = ','.join(f":src{i}" for i in range(len(ids)))
+                conditions.append(f"n.source_id IN ({placeholders})")
+                for i, sid in enumerate(ids):
+                    params[f'src{i}'] = sid
+        except ValueError:
+            pass
+
+    where = ' AND '.join(conditions)
+
+    sql = f"""
         SELECT
             n.id, n.title, n.published_at, n.impact_level,
-            nc.name AS category_name, nc.color AS category_color
+            nc.name AS category_name, nc.color AS category_color,
+            ns.name AS source_name
         FROM news n
         JOIN news_categories nc ON nc.id = n.category_id
-        WHERE n.published_at >= FROM_UNIXTIME(:start)
-          AND n.published_at <= FROM_UNIXTIME(:end)
-          AND n.impact_level = 'high'
-          AND FIND_IN_SET(:asset, n.asset_scope) > 0
+        JOIN news_sources ns ON ns.id = n.source_id
+        WHERE {where}
         ORDER BY n.published_at ASC
-        LIMIT 50
+        LIMIT 200
     """
-    rows = execute_query(sql, {'start': start_time, 'end': end_time, 'asset': asset})
+    rows = execute_query(sql, params)
+
+    impact_colors = {'high': '#ef4444', 'medium': '#f59e0b', 'low': '#94a3b8'}
 
     markers = []
     for row in rows:
@@ -318,11 +413,12 @@ def get_news_markers(symbol, timeframe, start_time, end_time):
         markers.append({
             'time': ts,
             'position': 'aboveBar',
-            'color': '#ef4444',
+            'color': impact_colors.get(row['impact_level'], '#ef4444'),
             'shape': 'arrowDown',
             'text': short_title,
             'category': row['category_name'],
             'impact': row['impact_level'],
+            'source': row['source_name'],
             'news_id': row['id'],
         })
 

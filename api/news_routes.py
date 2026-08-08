@@ -1,10 +1,13 @@
 import json
 import logging
+import os
 import threading
 from datetime import datetime, date
 from decimal import Decimal
 from flask import Blueprint, request, jsonify
 from classification.event_reference import get_event_explanation
+from config import Config
+from ingest_mt5_exports import rebuild_symbol
 from models.news import (
     get_news_by_time_range,
     get_news_by_date,
@@ -36,6 +39,26 @@ _update_lock = threading.Lock()
 
 def _wrap(data):
     return jsonify({'ok': True, 'data': data})
+
+
+def _parse_sources(source):
+    """Parse a comma-separated source param into (source_id, source_ids). Tolerates bad values."""
+    if not source:
+        return None, None
+    parts = []
+    for s in source.split(','):
+        s = s.strip()
+        if not s:
+            continue
+        try:
+            parts.append(int(s))
+        except (ValueError, TypeError):
+            continue
+    if len(parts) > 1:
+        return None, parts
+    if parts:
+        return parts[0], None
+    return None, None
 
 
 def _local_hour(dt, tz_offset='+00:00'):
@@ -93,22 +116,16 @@ def api_time_range():
     end = request.args.get('end')
     asset = request.args.get('asset', 'gold')
     impact = request.args.get('impact')
+    category = request.args.get('category')
     limit = min(int(request.args.get('limit', 50)), 200)
     source = request.args.get('source')
 
     if not start or not end:
         return jsonify({'ok': False, 'error': 'start and end required'}), 400
 
-    source_ids = None
-    source_id = None
-    if source:
-        parts = [s.strip() for s in source.split(',') if s.strip()]
-        if len(parts) > 1:
-            source_ids = [int(s) for s in parts]
-        else:
-            source_id = int(parts[0])
+    source_id, source_ids = _parse_sources(source)
 
-    rows = get_news_by_time_range(start, end, asset, impact, limit, source_id=source_id, source_ids=source_ids)
+    rows = get_news_by_time_range(start, end, asset, impact, limit, source_id=source_id, source_ids=source_ids, category=category)
     news = [_news_item(r) for r in rows]
 
     return _wrap({
@@ -127,14 +144,7 @@ def api_date():
     if not date_str:
         return jsonify({'ok': False, 'error': 'date required'}), 400
 
-    source_ids = None
-    source_id = None
-    if source:
-        parts = [s.strip() for s in source.split(',') if s.strip()]
-        if len(parts) > 1:
-            source_ids = [int(s) for s in parts]
-        else:
-            source_id = int(parts[0])
+    source_id, source_ids = _parse_sources(source)
 
     rows = get_news_by_date(date_str, asset, source_id=source_id, source_ids=source_ids, tz_offset=tz_offset)
 
@@ -214,9 +224,14 @@ def api_timeline(year, month):
     source = request.args.get('source')
     currency = request.args.get('currency')
     impact = request.args.get('impact')
+    category = request.args.get('category')
 
-    source_id = int(source) if source else None
-    data = get_timeline(year, month, asset, source_id=source_id, currency=currency, impact=impact)
+    source_id, source_ids = _parse_sources(source)
+
+    data = get_timeline(
+        year, month, asset, source_id=source_id, source_ids=source_ids,
+        currency=currency, impact=impact, category=category,
+    )
     return _wrap(data)
 
 
@@ -234,7 +249,10 @@ def api_sources():
 
 @news_bp.route('/api/news-markers/<symbol>/<timeframe>/<int:start>/<int:end>')
 def api_news_markers(symbol, timeframe, start, end):
-    markers = get_news_markers(symbol, timeframe, start, end)
+    impact = request.args.get('impact')
+    category = request.args.get('category')
+    source = request.args.get('source')
+    markers = get_news_markers(symbol, timeframe, start, end, impact=impact, category=category, source=source)
     return _wrap({'markers': markers})
 
 
@@ -267,6 +285,30 @@ def _broadcast_update(event, data):
         socketio.emit('update_progress', {'event': event, **data}, namespace='/')
     except Exception:
         pass
+
+
+def _discover_export_symbols():
+    symbols = []
+    if os.path.isdir(Config.INPUT_DIR):
+        for name in sorted(os.listdir(Config.INPUT_DIR)):
+            path = os.path.join(Config.INPUT_DIR, name)
+            if os.path.isdir(path) and any(
+                f.lower().endswith('.csv') for f in os.listdir(path)
+            ):
+                symbols.append(name)
+    return symbols or ['gold', 'nq']
+
+
+def _rebuild_all_exports():
+    results = []
+    for symbol in _discover_export_symbols():
+        try:
+            result = rebuild_symbol(symbol)
+            results.append({'symbol': symbol, 'ok': result.get('ok', False), 'error': result.get('error')})
+        except Exception as e:
+            logger.error(f"Export rebuild {symbol} failed: {e}")
+            results.append({'symbol': symbol, 'ok': False, 'error': str(e)})
+    return results
 
 
 def _run_update_workers():
@@ -344,19 +386,24 @@ def _run_update_workers():
                 'total': len(active_workers),
             })
 
+    # Rebuild chart candle exports so both terminals reflect updated data
+    export_results = _rebuild_all_exports()
+
     with _update_lock:
         _update_state['running'] = False
         _update_state['completed_at'] = datetime.utcnow().isoformat()
         _update_state['total_stored'] = total_stored
         _update_state['total_fetched'] = total_fetched
+        _update_state['exports'] = export_results
 
     _broadcast_update('completed', {
         'total_stored': total_stored,
         'total_fetched': total_fetched,
         'worker_count': len(active_workers),
+        'exports_rebuilt': len(export_results),
     })
 
-    logger.info(f"Update complete: {total_stored}/{total_fetched} stored/fetched from {len(active_workers)} workers")
+    logger.info(f"Update complete: {total_stored}/{total_fetched} stored/fetched from {len(active_workers)} workers; {len(export_results)} export(s) rebuilt")
 
 
 @news_bp.route('/api/update-data', methods=['POST'])

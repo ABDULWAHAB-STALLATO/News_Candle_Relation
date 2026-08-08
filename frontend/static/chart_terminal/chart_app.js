@@ -47,26 +47,436 @@
         symbol: 'gold',
         granularity: 60,
         granKey: '1h',
-        syncEnabled: false,
-        newsMarkersEnabled: true,
+        newsEnabled: true,
+        calendarEnabled: true,
+        impactFilter: 'all',
+        categories: [],
+        sources: [],
         selectedCandle: null,
         currentNews: [],
         viewState: 'empty',
         detailNewsItem: null,
+        calendarSelectedDate: null,
     };
 
     var highImpactMap = {};
 
-    var newsTooltipEl = null;
+    var chartTimeline = null;
+
+    var DEFAULT_APPEARANCE = {
+        bg: '#ffffff',
+        bull: '#22c55e',
+        bear: '#ef4444',
+        bullBorder: '#22c55e',
+        bearBorder: '#ef4444',
+        priceLine: '#6366f1',
+        text: '#334155',
+        grid: 'on',
+        gridColor: '#f1f5f9',
+    };
+
+    var appearanceTemplates = {};
+    var appearance = null;
+
+    function currentAppearance() {
+        return appearance || DEFAULT_APPEARANCE;
+    }
+
+    function hexToRgba(hex, alpha) {
+        var c = hex || '#000000';
+        if (c.charAt(0) === '#') c = c.slice(1);
+        if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+        var num = parseInt(c, 16);
+        if (isNaN(num)) return 'rgba(0,0,0,' + alpha + ')';
+        return 'rgba(' + ((num >> 16) & 255) + ',' + ((num >> 8) & 255) + ',' + (num & 255) + ',' + alpha + ')';
+    }
+
+    function gridTint(app) {
+        return hexToRgba(app.text, 0.12);
+    }
+
+    function gridLineColor(app) {
+        if (app.grid === 'off') return 'rgba(0,0,0,0)';
+        return app.gridColor || gridTint(app);
+    }
+
+    function loadAppearanceTemplates() {
+        var sel = document.getElementById('appearanceSelect');
+        if (!sel) return;
+
+        sel.addEventListener('change', function() {
+            var val = sel.value;
+            try { localStorage.setItem('nc_chart_appearance', val); } catch(e) {}
+            if (val === '__default__' || !appearanceTemplates[val]) {
+                applyAppearance(null);
+            } else {
+                applyAppearance(appearanceTemplates[val]);
+            }
+        });
+
+        fetch('/static/chart_terminal/appearance-templates.json?v=' + Date.now())
+            .then(function(r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(function(json) {
+                appearanceTemplates = {};
+                var templates = (json && Array.isArray(json.templates)) ? json.templates : [];
+                templates.forEach(function(t) {
+                    if (!t || !t.name || !t.data) return;
+                    appearanceTemplates[t.name] = t.data;
+                    var opt = document.createElement('option');
+                    opt.value = t.name;
+                    opt.textContent = t.name;
+                    sel.appendChild(opt);
+                });
+                var saved = null;
+                try { saved = localStorage.getItem('nc_chart_appearance'); } catch(e) {}
+                if (saved && appearanceTemplates[saved]) {
+                    sel.value = saved;
+                    applyAppearance(appearanceTemplates[saved]);
+                } else {
+                    sel.value = '__default__';
+                    applyAppearance(null);
+                }
+            })
+            .catch(function() {
+                sel.value = '__default__';
+                applyAppearance(null);
+            });
+    }
+
+    function applyAppearance(data) {
+        if (data) {
+            appearance = {
+                bg: data.bg || DEFAULT_APPEARANCE.bg,
+                bull: data.bull || DEFAULT_APPEARANCE.bull,
+                bear: data.bear || DEFAULT_APPEARANCE.bear,
+                bullBorder: data.bullBorder || DEFAULT_APPEARANCE.bullBorder,
+                bearBorder: data.bearBorder || DEFAULT_APPEARANCE.bearBorder,
+                priceLine: data.priceLine || DEFAULT_APPEARANCE.priceLine,
+                text: data.text || DEFAULT_APPEARANCE.text,
+                grid: data.grid || DEFAULT_APPEARANCE.grid,
+            };
+        } else {
+            appearance = null;
+        }
+        if (!chart || !series) return;
+
+        var app = currentAppearance();
+        chart.applyOptions({
+            layout: {
+                background: { color: app.bg },
+                textColor: app.text,
+            },
+            crosshair: {
+                vertLine: { color: hexToRgba(app.priceLine, 0.4) },
+                horzLine: { color: hexToRgba(app.priceLine, 0.4) },
+            },
+            grid: {
+                vertLines: { color: gridLineColor(app) },
+                horzLines: { color: gridLineColor(app) },
+            },
+        });
+        series.applyOptions({
+            upColor: app.bull,
+            downColor: app.bear,
+            borderUpColor: app.bullBorder,
+            borderDownColor: app.bearBorder,
+            wickUpColor: app.bull,
+            wickDownColor: app.bear,
+            priceLineVisible: true,
+            priceLineColor: app.priceLine,
+        });
+        applyAllMarkers();
+    }
+
+    var chartCategoryMS = null;
+    var chartSourceMS = null;
+
+    function buildFilterParams() {
+        var params = [];
+        if (state.impactFilter && state.impactFilter !== 'all') {
+            params.push('impact=' + encodeURIComponent(state.impactFilter));
+        }
+        if (state.categories.length > 0) {
+            params.push('category=' + encodeURIComponent(state.categories.join(',')));
+        }
+        if (state.sources.length > 0) {
+            params.push('source=' + encodeURIComponent(state.sources.join(',')));
+        }
+        return params;
+    }
+
+    function applyNewsFilters() {
+        loadNewsMarkers();
+        if (selectedCandle) {
+            fetchNewsForCandle(selectedCandle);
+        }
+        if (chartTimeline) chartTimeline.loadTimeline();
+        if (state.calendarSelectedDate) {
+            loadCalendarNews(state.calendarSelectedDate);
+        }
+    }
+
+    function updateNewsToggleUI(btn) {
+        if (!btn) return;
+        btn.textContent = state.newsEnabled ? 'News: ON' : 'News: OFF';
+        btn.className = state.newsEnabled ? 'btn-primary' : 'btn-secondary';
+    }
+
+    function syncNewsPanelUI() {
+        updateNewsToggleUI(document.getElementById('markersToggleBtn'));
+        var panel = document.getElementById('chartDetailPanel');
+        if (panel) panel.style.display = state.newsEnabled ? '' : 'none';
+        if (!state.newsEnabled) showCandleEmpty();
+    }
+
+    function updateCalendarToggleUI(btn) {
+        if (!btn) return;
+        btn.textContent = state.calendarEnabled ? 'Calendar: ON' : 'Calendar: OFF';
+        btn.className = state.calendarEnabled ? 'appTimeFormatBtn calendar-on' : 'appTimeFormatBtn calendar-off';
+    }
+
+    function syncCalendarUI() {
+        updateCalendarToggleUI(document.getElementById('calendarToggleBtn'));
+        var panel = document.getElementById('chartCalendarPanel');
+        if (panel) panel.style.display = state.calendarEnabled ? '' : 'none';
+    }
+
+    function initChartCalendar() {
+        var cal = document.getElementById('timelineCalendar');
+        if (!cal || typeof window.NewsTimeline === 'undefined') return;
+        chartTimeline = new window.NewsTimeline(
+            cal,
+            document.getElementById('timelineMonthLabel'),
+            document.getElementById('timelineStats')
+        );
+        chartTimeline.setFiltersProvider(function() {
+            return {
+                asset: state.symbol === 'nq' ? 'nasdaq' : 'gold',
+                impact: state.impactFilter || 'all',
+                categories: state.categories || [],
+                sources: state.sources || [],
+            };
+        });
+        chartTimeline.onDayClick = function(dateStr) {
+            scrollToDate(dateStr);
+            loadCalendarNews(dateStr);
+        };
+    }
+
+    function scrollToDate(dateStr) {
+        if (!chart || !series || !currentData.length) return;
+        var targetTs = Date.parse(dateStr + 'T00:00:00Z') / 1000;
+        var barIndex = -1;
+        for (var i = 0; i < currentData.length; i++) {
+            var dStr = toDateStr(toTs(currentData[i].time), BROKER_OFFSET_HOURS);
+            if (dStr === dateStr) { barIndex = i; break; }
+        }
+        if (barIndex < 0) {
+            var best = 0;
+            var bestDist = Math.abs(toTs(currentData[0].time) - targetTs);
+            for (var i = 1; i < currentData.length; i++) {
+                var dist = Math.abs(toTs(currentData[i].time) - targetTs);
+                if (dist < bestDist) { bestDist = dist; best = i; }
+            }
+            barIndex = best;
+        }
+        if (barIndex >= 0) {
+            var visibleRange = chart.timeScale().getVisibleLogicalRange();
+            if (visibleRange) {
+                var halfWidth = (visibleRange.to - visibleRange.from) / 2;
+                chart.timeScale().setVisibleLogicalRange({
+                    from: barIndex - halfWidth,
+                    to: barIndex + halfWidth,
+                });
+            }
+        }
+    }
+
+    function loadCalendarNews(dateStr) {
+        if (!dateStr) return;
+        state.calendarSelectedDate = dateStr;
+        var header = document.getElementById('calendarNewsHeader');
+        var list = document.getElementById('calendarNewsList');
+        if (!header || !list) return;
+        header.textContent = 'News · ' + dateStr;
+        list.innerHTML = '<div class="cal-news-loading">Loading news...</div>';
+
+        var asset = state.symbol === 'nq' ? 'nasdaq' : 'gold';
+        var ntz = window.NCTimezone;
+        var tzOffset = ntz ? ntz.getOffsetString() : '+00:00';
+        var url = '/api/news/date?date=' + encodeURIComponent(dateStr) + '&asset=' + asset + '&tz_offset=' + encodeURIComponent(tzOffset);
+        if (state.sources.length > 0) {
+            url += '&source=' + encodeURIComponent(state.sources.join(','));
+        }
+
+        fetch(url)
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (!data.ok) { renderCalendarNews(null, dateStr); return; }
+                var allNews = [];
+                var byHour = data.data.by_hour || {};
+                Object.keys(byHour).sort().forEach(function(hour) {
+                    allNews = allNews.concat(byHour[hour]);
+                });
+                if (state.impactFilter !== 'all') {
+                    var impacts = state.impactFilter.split(',').map(function(s) { return s.trim(); });
+                    allNews = allNews.filter(function(n) { return impacts.indexOf(n.impact_level) !== -1; });
+                }
+                if (state.categories.length > 0) {
+                    allNews = allNews.filter(function(n) {
+                        return n.category && state.categories.indexOf(n.category.name) !== -1;
+                    });
+                }
+                renderCalendarNews(allNews, dateStr);
+            })
+            .catch(function() {
+                renderCalendarNews(null, dateStr);
+            });
+    }
+
+    function renderCalendarNews(news, dateStr) {
+        var header = document.getElementById('calendarNewsHeader');
+        var list = document.getElementById('calendarNewsList');
+        if (!header || !list) return;
+
+        header.textContent = 'News · ' + dateStr + (news ? ' (' + news.length + ')' : '');
+
+        if (!news) {
+            list.innerHTML = '<div class="cal-news-empty">Could not load news for this day.</div>';
+            return;
+        }
+        if (news.length === 0) {
+            list.innerHTML = '<div class="cal-news-empty">No news events on this day.</div>';
+            return;
+        }
+
+        var html = '';
+        for (var i = 0; i < news.length; i++) {
+            html += buildCalendarNewsItem(news[i]);
+        }
+        list.innerHTML = html;
+    }
+
+    function buildCalendarNewsItem(item) {
+        var tz = window.NCTimezone ? window.NCTimezone.getTimezone() : 'UTC';
+        var timeStr = window.NCTimezone ? window.NCTimezone.formatTime(item.published_at) : new Date(item.published_at).toLocaleTimeString();
+        var catColor = (item.category && item.category.color) ? item.category.color : '#94a3b8';
+        var catName = (item.category && item.category.name) ? item.category.name : 'Other';
+        var impact = item.impact_level || 'low';
+
+        var effectData = null;
+        if (window.NCMarketEffect) {
+            try {
+                effectData = window.NCMarketEffect.calculate(
+                    item.clean_title || item.title,
+                    item.actual_value,
+                    item.forecast_value,
+                    item.previous_value
+                );
+            } catch (e) { effectData = null; }
+        }
+        var scope = Array.isArray(item.asset_scope) ? item.asset_scope : [];
+        var showGold = scope.length === 0 || scope.indexOf('gold') !== -1;
+        var showNasdaq = scope.length === 0 || scope.indexOf('nasdaq') !== -1;
+        var hasEffect = effectData && (effectData.gold !== 'neutral' || effectData.nasdaq !== 'neutral');
+
+        var html = '<div class="cal-news-item cal-news-item--' + impact + '">';
+        html += '<div class="cal-news-top">';
+        html += '  <span class="cal-news-time">' + escapeHtml(timeStr) + '</span>';
+        html += '  <span class="cal-news-impact cal-news-impact--' + impact + '">' + impact.toUpperCase() + '</span>';
+        html += '  <span class="cal-news-cat" style="background:' + catColor + '">' + escapeHtml(catName) + '</span>';
+        html += '</div>';
+        html += '<div class="cal-news-title">' + escapeHtml(item.clean_title || item.title) + '</div>';
+        if (item.actual_value || item.forecast_value || item.previous_value) {
+            html += '<div class="cal-news-outcomes">';
+            if (item.actual_value) html += '<span class="outcome-value outcome-value--actual"><span class="outcome-label">Actual</span> <span class="outcome-num">' + escapeHtml(item.actual_value) + '</span></span>';
+            if (item.forecast_value) html += '<span class="outcome-value outcome-value--forecast"><span class="outcome-label">Forecast</span> <span class="outcome-num">' + escapeHtml(item.forecast_value) + '</span></span>';
+            if (item.previous_value) html += '<span class="outcome-value outcome-value--previous"><span class="outcome-label">Prev</span> <span class="outcome-num">' + escapeHtml(item.previous_value) + '</span></span>';
+            html += '</div>';
+        }
+        if (hasEffect) {
+            html += '<div class="cal-news-effect-row">';
+            if (showGold && effectData.gold !== 'neutral') {
+                html += '<span class="cal-news-effect cal-news-effect--' + effectData.gold + '">' + (effectData.gold === 'bullish' ? '&#9650;' : '&#9660;') + ' GOLD ' + effectData.gold.toUpperCase() + '</span>';
+            }
+            if (showNasdaq && effectData.nasdaq !== 'neutral') {
+                html += '<span class="cal-news-effect cal-news-effect--' + effectData.nasdaq + '">' + (effectData.nasdaq === 'bullish' ? '&#9650;' : '&#9660;') + ' US100 ' + effectData.nasdaq.toUpperCase() + '</span>';
+            }
+            html += '</div>';
+        }
+        html += '</div>';
+        return html;
+    }
+
+    function initChartFilters() {
+        try {
+            var impactSel = document.getElementById('chartImpactFilter');
+            if (impactSel) {
+                impactSel.addEventListener('change', function() {
+                    state.impactFilter = impactSel.value;
+                    applyNewsFilters();
+                });
+            }
+        } catch (e) {
+            console.warn('[Chart] Impact filter init failed:', e);
+        }
+
+        Promise.all([
+            fetch('/api/news/categories').then(function(r) { return r.json(); }),
+            fetch('/api/news/sources').then(function(r) { return r.json(); })
+        ]).then(function(results) {
+            var catData = results[0];
+            var srcData = results[1];
+
+            if (catData.ok && catData.data.categories) {
+                var catItems = catData.data.categories.map(function(c) {
+                    return { value: c.name, label: c.name, color: c.color };
+                });
+                chartCategoryMS = new window.NCMultiSelect(
+                    document.getElementById('chartCategoryFilter'),
+                    {
+                        items: catItems,
+                        labelKey: 'label',
+                        valueKey: 'value',
+                        colorKey: 'color',
+                        onChange: function() {
+                            state.categories = chartCategoryMS ? chartCategoryMS.getValues() : [];
+                            applyNewsFilters();
+                        }
+                    }
+                );
+                state.categories = chartCategoryMS ? chartCategoryMS.getValues() : [];
+            }
+
+            if (srcData.ok && srcData.data.sources) {
+                var srcItems = srcData.data.sources.map(function(s) {
+                    return { value: String(s.id), label: s.name, type: s.source_type };
+                });
+                chartSourceMS = new window.NCMultiSelect(
+                    document.getElementById('chartSourceFilter'),
+                    {
+                        items: srcItems,
+                        labelKey: 'label',
+                        valueKey: 'value',
+                        onChange: function() {
+                            state.sources = chartSourceMS ? chartSourceMS.getValues() : [];
+                            applyNewsFilters();
+                        }
+                    }
+                );
+                state.sources = chartSourceMS ? chartSourceMS.getValues() : [];
+            }
+        }).catch(function(e) {
+            console.warn('[Chart] Category/Source filters failed to load:', e);
+        });
+    }
 
     function init() {
         console.log('[Chart] init start, LightweightCharts:', typeof LightweightCharts);
         if (window.NCTimezone) window.NCTimezone.init();
-        try {
-            if (!window.syncManager && window.NCSyncManager) {
-                window.syncManager = new window.NCSyncManager();
-            }
-        } catch (e) { console.warn('[Chart] Sync disabled:', e); }
         var attempts = 0;
         function tryInit() {
             attempts++;
@@ -77,7 +487,14 @@
             }
             updateGranOptions(state.symbol);
             try {
+                state.newsEnabled = localStorage.getItem('nc_chart_news_panel') !== '0';
+                state.calendarEnabled = localStorage.getItem('nc_chart_calendar') !== '0';
+            } catch(e) {}
+            try {
                 createChart();
+                loadAppearanceTemplates();
+                syncNewsPanelUI();
+                syncCalendarUI();
             } catch (e) {
                 console.error('Chart creation failed:', e);
                 showLoading('Chart error: ' + e.message);
@@ -86,7 +503,9 @@
             try {
                 loadCandles();
                 setupControls();
-                setupSync();
+                initChartFilters();
+                initChartCalendar();
+                setupUpdateSocket();
             } catch (e) {
                 console.error('Post-init failed:', e);
             }
@@ -129,6 +548,7 @@
 
         var w = container.clientWidth || 800;
         var h = container.clientHeight || 500;
+        var app = currentAppearance();
 
         try {
             chart = LightweightCharts.createChart(container, {
@@ -136,8 +556,8 @@
                 height: h,
                 crosshair: {
                     mode: LightweightCharts.CrosshairMode.Normal,
-                    vertLine: { color: 'rgba(99, 102, 241, 0.4)', width: 1, style: 2 },
-                    horzLine: { color: 'rgba(99, 102, 241, 0.4)', width: 1, style: 2 },
+                    vertLine: { color: hexToRgba(app.priceLine, 0.4), width: 1, style: 2 },
+                    horzLine: { color: hexToRgba(app.priceLine, 0.4), width: 1, style: 2 },
                 },
                 timeScale: {
                     timeVisible: true,
@@ -154,12 +574,12 @@
                     },
                 },
                 layout: {
-                    background: { color: '#ffffff' },
-                    textColor: '#334155',
+                    background: { color: app.bg },
+                    textColor: app.text,
                 },
                 grid: {
-                    vertLines: { color: '#f1f5f9' },
-                    horzLines: { color: '#f1f5f9' },
+                    vertLines: { color: gridLineColor(app) },
+                    horzLines: { color: gridLineColor(app) },
                 },
                 handleScale: { axisPressedMouseMove: true },
                 handleScroll: { mouseWheel: true, pressedMouseMove: true },
@@ -170,14 +590,14 @@
 
         try {
             series = chart.addCandlestickSeries({
-                upColor: '#22c55e',
-                downColor: '#ef4444',
-                borderUpColor: '#22c55e',
-                borderDownColor: '#ef4444',
-                wickUpColor: '#22c55e',
-                wickDownColor: '#ef4444',
+                upColor: app.bull,
+                downColor: app.bear,
+                borderUpColor: app.bullBorder,
+                borderDownColor: app.bearBorder,
+                wickUpColor: app.bull,
+                wickDownColor: app.bear,
                 priceLineVisible: true,
-                priceLineColor: '#6366f1',
+                priceLineColor: app.priceLine,
             });
         } catch (e) {
             throw new Error('Failed to add series: ' + e.message);
@@ -340,7 +760,7 @@
                     refreshTimeScale();
                 }
                 hideLoading();
-                if (state.newsMarkersEnabled) loadNewsMarkers();
+                if (state.newsEnabled) loadNewsMarkers();
             })
             .catch(function(err) {
                 console.error('Failed to load candles:', err);
@@ -352,9 +772,6 @@
         if (!param || !param.time) return;
         var data = param.seriesData.get(series);
         if (!data) return;
-
-        var clickedTs = toTs(param.time);
-        var candleEnd = clickedTs + (state.granularity * 60);
 
         selectedCandle = {
             time: param.time,
@@ -368,18 +785,6 @@
         updateSelectedMarker();
 
         fetchNewsForCandle(selectedCandle);
-
-        if (state.syncEnabled && window.syncManager) {
-            window.syncManager.broadcastCandleHover({
-                time: clickedTs,
-                end_time: candleEnd,
-                symbol: state.symbol,
-                open: data.open,
-                high: data.high,
-                low: data.low,
-                close: data.close,
-            });
-        }
     }
 
     function handleCrosshairMove(param) {
@@ -413,7 +818,11 @@
 
         showDetailLoading();
 
-        fetch('/api/news/time-range?start=' + encodeURIComponent(startISO) + '&end=' + encodeURIComponent(endISO) + '&asset=' + asset + '&limit=50')
+        var url = '/api/news/time-range?start=' + encodeURIComponent(startISO) + '&end=' + encodeURIComponent(endISO) + '&asset=' + asset + '&limit=200';
+        var fparams = buildFilterParams();
+        if (fparams.length) url += '&' + fparams.join('&');
+
+        fetch(url)
             .then(function(r) { return r.json(); })
             .then(function(data) {
                 currentNews = (data.ok && data.data && data.data.news) ? data.data.news : [];
@@ -490,6 +899,23 @@
         var catColor = (item.category && item.category.color) ? item.category.color : '#94a3b8';
         var catName = (item.category && item.category.name) ? item.category.name : 'Other';
 
+        var effectData = null;
+        if (window.NCMarketEffect) {
+            try {
+                effectData = window.NCMarketEffect.calculate(
+                    item.clean_title || item.title,
+                    item.actual_value,
+                    item.forecast_value,
+                    item.previous_value
+                );
+            } catch (e) { effectData = null; }
+        }
+
+        var scope = Array.isArray(item.asset_scope) ? item.asset_scope : [];
+        var showGold = scope.length === 0 || scope.indexOf('gold') !== -1;
+        var showNasdaq = scope.length === 0 || scope.indexOf('nasdaq') !== -1;
+        var hasEffect = effectData && (effectData.gold !== 'neutral' || effectData.nasdaq !== 'neutral');
+
         var html = '<div class="detail-news-item ' + impactClass + '" data-idx="' + idx + '">';
         html += '<div class="detail-news-item-header">';
         html += '  <span class="detail-news-time">' + escapeHtml(timeStr) + '</span>';
@@ -499,9 +925,22 @@
         html += '<div class="detail-news-title">' + escapeHtml(item.clean_title || item.title) + '</div>';
         if (item.actual_value || item.forecast_value || item.previous_value) {
             html += '<div class="detail-news-outcomes">';
-            if (item.actual_value) html += '<span class="outcome-value"><span class="outcome-label">A</span> <span class="outcome-num">' + escapeHtml(item.actual_value) + '</span></span>';
-            if (item.forecast_value) html += '<span class="outcome-value"><span class="outcome-label">F</span> <span class="outcome-num">' + escapeHtml(item.forecast_value) + '</span></span>';
-            if (item.previous_value) html += '<span class="outcome-value"><span class="outcome-label">P</span> <span class="outcome-num">' + escapeHtml(item.previous_value) + '</span></span>';
+            if (item.actual_value) html += '<span class="outcome-value outcome-value--actual"><span class="outcome-label">Actual</span> <span class="outcome-num">' + escapeHtml(item.actual_value) + '</span></span>';
+            if (item.forecast_value) html += '<span class="outcome-value outcome-value--forecast"><span class="outcome-label">Forecast</span> <span class="outcome-num">' + escapeHtml(item.forecast_value) + '</span></span>';
+            if (item.previous_value) html += '<span class="outcome-value outcome-value--previous"><span class="outcome-label">Prev</span> <span class="outcome-num">' + escapeHtml(item.previous_value) + '</span></span>';
+            html += '</div>';
+        }
+        if (hasEffect) {
+            html += '<div class="detail-news-effect-row">';
+            if (showGold && effectData.gold !== 'neutral') {
+                html += '<span class="detail-news-effect detail-news-effect--' + effectData.gold + '">' + (effectData.gold === 'bullish' ? '&#9650;' : '&#9660;') + ' GOLD ' + effectData.gold.toUpperCase() + '</span>';
+            }
+            if (showNasdaq && effectData.nasdaq !== 'neutral') {
+                html += '<span class="detail-news-effect detail-news-effect--' + effectData.nasdaq + '">' + (effectData.nasdaq === 'bullish' ? '&#9650;' : '&#9660;') + ' US100 ' + effectData.nasdaq.toUpperCase() + '</span>';
+            }
+            if (effectData.explanation) {
+                html += '<span class="detail-news-effect-explain">' + escapeHtml(effectData.explanation) + '</span>';
+            }
             html += '</div>';
         }
         html += '</div>';
@@ -717,7 +1156,7 @@
     }
 
     function loadNewsMarkers() {
-        if (!currentData.length || !series) return;
+        if (!currentData.length || !series || !state.newsEnabled) return;
 
         var first = currentData[0];
         var last = currentData[currentData.length - 1];
@@ -726,28 +1165,21 @@
         var symbol = state.symbol;
         var dateSeries = isDateSeries();
 
-        fetch('/api/news-markers/' + symbol + '/' + state.granKey + '/' + startTime + '/' + endTime)
+        var url = '/api/news-markers/' + symbol + '/' + state.granKey + '/' + startTime + '/' + endTime;
+        var fparams = buildFilterParams();
+        if (fparams.length) url += '?' + fparams.join('&');
+
+        fetch(url)
             .then(function(r) { return r.json(); })
             .then(function(data) {
                 if (data.ok && data.data && data.data.markers) {
-                    var markers = data.data.markers;
                     var map = {};
-                    var chartMarkers = markers.map(function(m) {
-                        if (!m.time) return null;
+                    data.data.markers.forEach(function(m) {
+                        if (!m.time || m.impact !== 'high') return;
                         var mTime = dateSeries ? toDateStr(m.time, BROKER_OFFSET_HOURS) : m.time;
                         map[String(mTime)] = true;
-                        return {
-                            time: mTime,
-                            position: 'aboveBar',
-                            color: m.color || '#ef4444',
-                            shape: 'arrowDown',
-                            text: m.text || '',
-                        };
-                    }).filter(function(m) { return m !== null; });
+                    });
                     highImpactMap = map;
-
-                    series._newsMarkers = chartMarkers;
-                    applyAllMarkers();
                 }
             })
             .catch(function() {});
@@ -760,38 +1192,22 @@
 
     function applyAllMarkers() {
         if (!series) return;
-        var markers = [];
-        if (state.newsMarkersEnabled && series._newsMarkers) {
-            markers = markers.concat(series._newsMarkers);
-        }
         if (selectedCandle) {
-            markers.push({
+            series.setMarkers([{
                 time: selectedCandle.time,
                 position: 'inBar',
-                color: '#6366f1',
+                color: currentAppearance().priceLine,
                 shape: 'circle',
                 text: '',
-            });
-        }
-        if (state.newsMarkersEnabled) {
-            series.setMarkers(markers);
+            }]);
         } else {
-            // Only show selected marker when markers are off
-            var selMarker = selectedCandle ? [{
-                time: selectedCandle.time,
-                position: 'inBar',
-                color: '#6366f1',
-                shape: 'circle',
-                text: '',
-            }] : [];
-            series.setMarkers(selMarker);
+            series.setMarkers([]);
         }
     }
 
     function setupControls() {
         var symbolSel = document.getElementById('symbolSelect');
         var granSel = document.getElementById('granularity');
-        var syncBtn = document.getElementById('syncToggleBtn');
         var markersBtn = document.getElementById('markersToggleBtn');
 
         if (symbolSel) {
@@ -803,6 +1219,10 @@
                 state.granKey = GRAN_LABELS[state.granularity] || '1h';
                 resetDetailState();
                 loadCandles();
+                if (chartTimeline) chartTimeline.loadTimeline();
+                if (state.calendarSelectedDate) {
+                    loadCalendarNews(state.calendarSelectedDate);
+                }
             });
         }
 
@@ -816,18 +1236,31 @@
             });
         }
 
-        if (syncBtn) syncBtn.addEventListener('click', toggleSync);
-
         if (markersBtn) {
             markersBtn.addEventListener('click', function() {
-                state.newsMarkersEnabled = !state.newsMarkersEnabled;
-                markersBtn.textContent = state.newsMarkersEnabled ? 'News: ON' : 'News: OFF';
-                markersBtn.className = state.newsMarkersEnabled ? 'btn-primary' : 'btn-secondary';
-                if (state.newsMarkersEnabled) {
+                state.newsEnabled = !state.newsEnabled;
+                try { localStorage.setItem('nc_chart_news_panel', state.newsEnabled ? '1' : '0'); } catch(e) {}
+                syncNewsPanelUI();
+                if (state.newsEnabled) {
+                    if (selectedCandle) {
+                        fetchNewsForCandle(selectedCandle);
+                    } else {
+                        showCandleEmpty();
+                    }
                     loadNewsMarkers();
                 } else {
+                    showCandleEmpty();
                     applyAllMarkers();
                 }
+            });
+        }
+
+        var calendarToggleBtn = document.getElementById('calendarToggleBtn');
+        if (calendarToggleBtn) {
+            calendarToggleBtn.addEventListener('click', function() {
+                state.calendarEnabled = !state.calendarEnabled;
+                try { localStorage.setItem('nc_chart_calendar', state.calendarEnabled ? '1' : '0'); } catch(e) {}
+                syncCalendarUI();
             });
         }
 
@@ -857,10 +1290,6 @@
 
         document.addEventListener('keydown', function(e) {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
-            if (e.key === 's' || e.key === 'S') {
-                e.preventDefault();
-                toggleSync();
-            }
             if (e.key === 'Escape') {
                 closeUpdateChartModal();
             }
@@ -877,8 +1306,9 @@
         if (pendingRebuild.mode === 'all') {
             if (titleEl) titleEl.textContent = 'Update Data';
             if (descEl) descEl.innerHTML =
-                'This exports every timeframe for all symbols found in <code>data/input</code> ' +
-                'from the latest CSVs. It may take a while for large files (especially M1).';
+                'Fetches the latest news/economic data from all sources, refreshes released numbers ' +
+                '(actual/forecast/previous), then rebuilds every timeframe export for all symbols found in ' +
+                '<code>data/input</code>. It may take a while for large files (especially M1).';
         } else {
             if (titleEl) titleEl.textContent = 'Rebuild Chart Data';
             if (descEl) descEl.innerHTML =
@@ -896,9 +1326,12 @@
     function startRebuild() {
         closeUpdateChartModal();
         var mode = pendingRebuild || { mode: 'symbol', symbol: state.symbol };
-        var symbol = (mode.mode === 'all') ? 'all' : mode.symbol;
-        var label = (mode.mode === 'all') ? 'all symbols' : symbol;
-        showToast('Rebuilding exports for ' + label + '... this may take time', 'success');
+        if (mode.mode === 'all') {
+            startFullUpdate();
+            return;
+        }
+        var symbol = mode.symbol;
+        showToast('Rebuilding exports for ' + symbol + '... this may take time', 'success');
 
         fetch('/api/chart/rebuild?symbol=' + encodeURIComponent(symbol), { method: 'POST' })
             .then(function(r) { return r.json(); })
@@ -914,6 +1347,46 @@
                 console.error('Rebuild failed to start:', err);
                 showToast('Failed to start rebuild: ' + err.message, 'error');
             });
+    }
+
+    function startFullUpdate() {
+        showToast('Updating data from sources... this may take time', 'success');
+        fetch('/api/update-data', { method: 'POST' })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (!data.ok) {
+                    showToast(data.error || 'Failed to start update', 'error');
+                }
+            })
+            .catch(function(err) {
+                console.error('Update failed to start:', err);
+                showToast('Failed to start update: ' + err.message, 'error');
+            });
+    }
+
+    function setupUpdateSocket() {
+        try {
+            var socket = io({ transports: ['websocket', 'polling'] });
+            socket.on('update_progress', function(msg) {
+                var ev = msg.event;
+                if (ev === 'started') {
+                    showToast('Updating ' + (msg.worker_count || 0) + ' sources + chart data...', 'success');
+                } else if (ev === 'completed') {
+                    showToast('Update complete. Reloading chart...', 'success');
+                    loadCandles();
+                    loadNewsMarkers();
+                    if (chartTimeline) chartTimeline.loadTimeline();
+                    if (state.calendarSelectedDate) {
+                        loadCalendarNews(state.calendarSelectedDate);
+                    }
+                    if (selectedCandle) {
+                        fetchNewsForCandle(selectedCandle);
+                    }
+                }
+            });
+        } catch (e) {
+            console.warn('[Chart] Update socket disabled:', e);
+        }
     }
 
     function pollRebuildStatus() {
@@ -946,73 +1419,7 @@
         currentNews = [];
         highImpactMap = {};
         showCandleEmpty();
-        if (series) series._newsMarkers = [];
         if (series) series.setMarkers([]);
-    }
-
-    function toggleSync() {
-        state.syncEnabled = !state.syncEnabled;
-        var btn = document.getElementById('syncToggleBtn');
-        if (btn) {
-            btn.textContent = state.syncEnabled ? 'Sync: ON' : 'Sync: OFF';
-            btn.className = state.syncEnabled ? 'btn-primary sync-on' : 'btn-secondary sync-off';
-        }
-        showToast(state.syncEnabled ? 'Sync ON - connected to News Terminal' : 'Sync OFF');
-    }
-
-    function setupSync() {
-        if (!window.syncManager) return;
-
-        window.syncManager.onNewsClicked = function(data) {
-            var news = data.news;
-            if (news && news.published_at) {
-                var timeUnix = Math.floor(new Date(news.published_at).getTime() / 1000);
-                scrollToTime(timeUnix);
-                showNewsDetail(news);
-            }
-        };
-
-        window.syncManager.onCandleHovered = function(data) {
-            if (data.candle && data.candle.time) {
-                scrollToTime(data.candle.time);
-                if (data.candle.open !== undefined) {
-                    selectedCandle = data.candle;
-                    updateOHLC(selectedCandle, { selected: true });
-                    updateSelectedMarker();
-                    fetchNewsForCandle(selectedCandle);
-                }
-            }
-        };
-    }
-
-    function scrollToTime(timeUnix) {
-        if (!chart || !series || !currentData.length) return;
-        var dateSeries = isDateSeries();
-        var target = dateSeries ? toDateStr(timeUnix, BROKER_OFFSET_HOURS) : timeUnix;
-        var barIndex = -1;
-        for (var i = 0; i < currentData.length; i++) {
-            if (currentData[i].time === target) { barIndex = i; break; }
-        }
-        if (barIndex < 0) {
-            // Find nearest
-            var best = 0;
-            var bestDist = Math.abs(toTs(currentData[0].time) - timeUnix);
-            for (var i = 1; i < currentData.length; i++) {
-                var dist = Math.abs(toTs(currentData[i].time) - timeUnix);
-                if (dist < bestDist) { bestDist = dist; best = i; }
-            }
-            barIndex = best;
-        }
-        if (barIndex >= 0) {
-            var visibleRange = chart.timeScale().getVisibleLogicalRange();
-            if (visibleRange) {
-                var halfWidth = (visibleRange.to - visibleRange.from) / 2;
-                chart.timeScale().setVisibleLogicalRange({
-                    from: barIndex - halfWidth,
-                    to: barIndex + halfWidth,
-                });
-            }
-        }
     }
 
     function showLoading(msg) {

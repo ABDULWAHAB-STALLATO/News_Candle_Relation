@@ -5,16 +5,9 @@
 
     if (window.NCTimezone) window.NCTimezone.init();
 
-    var syncManager = new window.NCSyncManager();
-
     var feed = new window.NewsFeed(
         document.getElementById('newsFeedList'),
         document.getElementById('newsFeedCount')
-    );
-
-    var hoverPanel = new window.NewsHoverPanel(
-        document.getElementById('detailEmpty'),
-        document.getElementById('detailContent')
     );
 
     var timeline = new window.NewsTimeline(
@@ -22,8 +15,6 @@
         document.getElementById('timelineMonthLabel'),
         document.getElementById('timelineStats')
     );
-
-    var newsSync = new window.NewsSync(syncManager, hoverPanel, feed);
 
     var search = new window.NewsSearch(
         document.getElementById('newsSearch'),
@@ -37,10 +28,9 @@
         dateInput.value = new Date().toISOString().slice(0, 10);
     }
 
-    // Feed item click -> show detail + sync
+    // Feed item click -> show detail
     feed.onItemClick = function(item) {
         showItemDetail(item);
-        syncManager.broadcastNewsClick(item);
     };
 
     // Timeline day click -> load news for that date
@@ -69,6 +59,17 @@
     var sourceMS = null;
 
     function initFilters() {
+        // Timeline reads the current filter selections so calendar counts stay in sync
+        timeline.setFiltersProvider(function() {
+            return {
+                asset: assetFilter ? assetFilter.value : 'both',
+                currency: currencyFilter ? currencyFilter.value : 'all',
+                impact: impactFilter ? impactFilter.value : 'all',
+                categories: categoryMS ? categoryMS.getValues() : [],
+                sources: sourceMS ? sourceMS.getValues() : [],
+            };
+        });
+
         // Fetch categories and sources from API, then build multi-selects
         Promise.all([
             fetch('/api/news/categories').then(function(r) { return r.json(); }),
